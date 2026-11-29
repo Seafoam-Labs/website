@@ -653,6 +653,90 @@ items, unknown items and configurations without a launcher are rejected.
 
 ### Custom application launchers
 
+A `.desktop` file tells Pearl what name and icon to show and how to open an app. It points to a program; it does not install one. To change a launcher for your account, edit a copy in your home directory instead of changing the system file.
+
+#### Where launchers live
+
+- **For your account:** `~/.local/share/applications/` by default. If you set `XDG_DATA_HOME`, use its `applications/` subfolder instead.
+- **For everyone:** usually `/usr/share/applications/`. `/usr/local/share/applications/` and other `applications/` directories listed via `XDG_DATA_DIRS` can also provide entries. If the app isn't in `/usr/share/applications/`, check how it was installed.
+
+The menu label comes from `Name=` and may not match the filename. The desktop uses a **desktop-file ID** to tell entries apart. For a file directly in `applications/`, the ID is its filename. Keep the same filename and relative subfolder to override an existing entry. Use a different ID if you want a second launch option that appears alongside the original.
+
+#### Edit an entry for your account
+
+The example uses Ghostty's `com.mitchellh.ghostty.desktop`. For another app, substitute its actual filename. If you already have a copy under your account, skip the copy and open that file directly.
+
+```sh
+mkdir -p "$HOME/.local/share/applications"
+cp -i /usr/share/applications/com.mitchellh.ghostty.desktop "$HOME/.local/share/applications/"
+nano "$HOME/.local/share/applications/com.mitchellh.ghostty.desktop"
+```
+
+Edit the fields you need under `[Desktop Entry]` and leave the rest alone. In Nano, press **Ctrl+O**, **Enter**, then **Ctrl+X**.
+
+| Field            | What it does                                                                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| `Name=`          | The label in Pearl. A matching translation such as `Name[cs]=` can take precedence in that language. |
+| `Icon=`          | An icon theme name, such as `web-browser`, or the full path to an image.                             |
+| `Exec=`          | The executable followed by its arguments.                                                            |
+| `Path=`          | The working directory. Keep it if the app expects to find files relative to it.                      |
+| `Terminal=`      | Set to `true` if the command needs a terminal; otherwise use `false`.                                |
+| `NoDisplay=true` | Hides the app from menus and Pearl search without uninstalling it or removing its file associations. |
+
+The user copy replaces the **whole entry**, not just the lines you edited. The system copy can still receive updates while your copy takes precedence. If an update changes how the app starts, compare your copy with the new packaged entry.
+
+#### Add a new launcher
+
+You can create an entry for a program that didn't install one, or give an installed app a second entry with different options. For example, save this as `local-seafoam-website.desktop` in your `applications/` folder:
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=Seafoam Labs Website
+Exec=xdg-open https://www.seafoam-labs.org/
+Icon=web-browser
+Terminal=false
+```
+
+Open Pearl's launcher and search for **Seafoam Labs Website**. Selecting it opens the site in your default browser. A file stored elsewhere is not automatically registered in app search.
+
+#### Write an `Exec=` line
+
+`Exec=` is a program and its arguments, not a command typed into your shell. Interactive aliases, `~`, `$HOME`, pipes, and redirections won't work the same way. Use an absolute path for a program outside the desktop session's `PATH`, and put double quotes around an argument that contains spaces, for example `Exec=xdg-open "/home/alex/Documents/My Notes.pdf"`.
+
+Keep field codes such as `%f` or `%U` on an existing line: they let the desktop pass files or URLs to the app. Don't put them inside quotes. Steam's `%command%` is for Steam launch options, not `.desktop` files. If you need shell logic, put it in a script and have `Exec=` call that script by its full path.
+
+##### Devario example: RVGL with Zink and MangoHud
+
+This example uses a native RVGL Launcher installed at `/home/alex/RVGL`. Substitute the actual directory on your machine and keep its `Path=` set to that directory.
+
+First run `devario-gpu-run --help`. Continue with the Zink example only if the installed helper lists `zink`. Zink runs OpenGL over Vulkan for that launch; it does not choose another GPU. MangoHud is a separate overlay, available as `mangohud` in Shelly.
+
+Replace the original `Exec=` line, keeping the original executable and arguments after the wrappers:
+
+```ini
+Exec=devario-gpu-run zink -- mangohud /usr/bin/python3 /home/alex/RVGL/rvgl_launcher.py
+```
+
+The `--` separates the Devario helper's options from the command it runs. Here that command is MangoHud followed by Python and the RVGL launcher script. If your helper doesn't list `zink`, leave out `devario-gpu-run zink --` to try just MangoHud, or keep the original entry. You don't need to change the system GPU configuration. For GPU selection and native Steam launch options, see [NVIDIA and laptop GPUs](/devario/graphics/).
+
+#### Check the result or undo the change
+
+Run `desktop-file-validate` on your copy before testing it. The command is available from the `desktop-file-utils` package in Shelly. Substitute the filename you edited:
+
+```sh
+desktop-file-validate "$HOME/.local/share/applications/com.mitchellh.ghostty.desktop"
+```
+
+If the validator prints nothing, the file passed its format checks. That doesn't tell you whether the application starts. Reopen Pearl search and try the entry. You can also test a file directly with `gio launch` followed by its quoted path; this runs the application even if you haven't added the file to app search.
+
+- **The entry is missing:** Check that it ends in `.desktop`, is in the correct `applications/` directory, and isn't marked `NoDisplay=true` or `Hidden=true`. An unavailable `TryExec=` can also keep it out of search.
+- **The app opens but ignores your new command:** `DBusActivatable=true` can make the desktop open the app through D-Bus instead of `Exec=`. Check the app's support for custom launch commands before changing activation behavior. An app that's already open can also reuse its running process; fully quit it and try again.
+
+To restore an app's packaged entry, move your override out of `applications/`. To remove a launcher you added, move that new file out instead. Neither action uninstalls the app. Leave `/usr/share/applications/` unchanged.
+
+#### Choose a launcher for the dock
+
 The dock and the Running applications widget share preferred-launcher matching:
 an explicit choice wins, then a uniquely matching pin, then a uniquely matching
 launcher in your XDG applications directory, then a unique remaining system
@@ -686,6 +770,17 @@ ID follows GIO's XDG precedence with no extra choice. Desktop IDs containing
 spaces or Unicode are supported in pins and in the chooser. Existing pins are not
 rewritten automatically, so to correct a previously saved packaged pin, use **Use
 launcher…** on its running group.
+
+<details id="launcher-sources">
+  <summary>Sources</summary>
+
+**Desktop entries:** [File IDs and precedence](https://specifications.freedesktop.org/desktop-entry/latest/file-naming.html) · [Standard keys](https://specifications.freedesktop.org/desktop-entry/latest/recognized-keys.html) · [Exec syntax and field codes](https://specifications.freedesktop.org/desktop-entry/latest/exec-variables.html) · [XDG data directories](https://specifications.freedesktop.org/basedir/latest/)
+
+**Pearl:** [Application index](https://github.com/Seafoam-Labs/pearl/blob/75a586cf88dbd140df8332afd2cf16d6dcbb172c/docs/DESKTOP.md#application-index-and-launcher) · [Dock launcher selection in Pearl 0.6.0](https://github.com/Seafoam-Labs/pearl/blob/48aea70b1ba35f57fe4466453bb8c34f03f17b76/docs/DOCK_ISLANDS.md#custom-application-launchers)
+
+**Devario:** [GPU helper package](https://repo.seafoam-labs.org/package/devario-core/x86_64/devario-system-integration) · [Zink mode change](https://github.com/Seafoam-Labs/devario-os/pull/39) · [MangoHud package](https://repo.seafoam-labs.org/package/devario-gaming/x86_64/mangohud) · [Desktop file utilities](https://repo.seafoam-labs.org/package/devario-core/x86_64/desktop-file-utils)
+
+</details>
 
 ### Pinning from the command line
 
