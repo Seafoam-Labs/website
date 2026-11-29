@@ -12,7 +12,14 @@ import cdn77White from "../assets/icons/cdn77-white.svg";
   <div class="footer-content">
     <div class="footer-brand">
       <a href="/" class="footer-wordmark">
-        <Image src={shellheart} alt="" width={64} height={64} />
+        <img
+          src={shellheart.src}
+          alt=""
+          width={shellheart.width}
+          height={shellheart.height}
+          loading="lazy"
+          decoding="async"
+        />
         <span>Seafoam Labs</span>
       </a>
       <p>Open-source tools for Arch Linux and beyond.</p>
