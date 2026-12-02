@@ -2,7 +2,7 @@
 import { Icon } from "@astrojs/starlight/components";
 import { getImage } from "astro:assets";
 import CopyChecksum from "./CopyChecksum.astro";
-import { isoDownloadUrl, isoSha256 } from "../consts";
+import { isoChecksumUrl, isoDownloadUrl } from "../consts";
 import logo from "../assets/images/devario-fish-mask.webp";
 import ditherMask from "../assets/images/devario-dither-mask.png";
 import buttonWave from "../assets/images/button-wave.svg?url";
@@ -39,7 +39,7 @@ const dither = await getImage({ src: ditherMask, format: "webp", quality: 85 });
         <Icon name="download" />
         Download ISO
       </a>
-      <CopyChecksum checksum={isoSha256} />
+      <CopyChecksum checksumUrl={isoChecksumUrl} />
     </div>
   </div>
   <span

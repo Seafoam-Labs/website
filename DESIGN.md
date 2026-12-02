@@ -564,10 +564,11 @@ subscription attribution and trademark notice.
 
 ## Release checksum
 
-[consts.ts](src/consts.ts) keeps the ISO URL, checksum-file URL, and published
-SHA-256 together while preserving the existing documentation imports. The
-digest for `devario-2026.11.18-x86_64.iso` was verified against its CDN77 checksum file
-on 24 November 2026. Update these values together when changing the release.
+[consts.ts](src/consts.ts) keeps the ISO URL and its checksum-file URL. No digest
+is stored in the repository. [DevarioShowcase.astro](src/components/DevarioShowcase.astro)
+passes the checksum-file URL to [CopyChecksum.astro](src/components/CopyChecksum.astro),
+which fetches and parses that file at build time, so each build publishes the
+digest the mirror serves. Rebuild the site after publishing a new ISO.
 No download size is displayed without verified metadata.
 
 [CopyChecksum.astro](src/components/CopyChecksum.astro) copies the digest through
