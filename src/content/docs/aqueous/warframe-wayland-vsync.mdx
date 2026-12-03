@@ -1,0 +1,44 @@
+---
+title: Fix Warframe VSync slowdowns on native Wayland
+description: What to try when Warframe loses FPS or stutters with VSync enabled under DX12 and Proton’s native Wayland driver.
+sidebar:
+  label: Warframe VSync
+  order: 11.1
+---
+
+A player reported FPS drops in Warframe with VSync enabled, using **DirectX 12** and Proton’s **native Wayland** driver. A Wayland desktop alone doesn’t tell you which driver the game uses. Skip the Steam workaround below if the game is running through XWayland.
+
+## Try turning VSync off
+
+In Warframe, open **Options → Display → Vertical Sync** and select **Off**. Compare the same scene, such as the Orbiter, on the same display. Keep the Proton build and other graphics settings unchanged. Use **Max Framerate** in the same menu if you want to cap FPS.
+
+GE-Proton advises against **Auto** for Warframe. In the native Wayland report, **On** also reduced FPS; **Off** avoided the slowdown.
+
+## If you need VSync on
+
+This workaround requires native Steam and [`wl-veil`](https://github.com/mahkoh/wl-proxy/tree/master/apps/wl-veil) on Steam’s `PATH`. It hides the Wayland commit-timing protocol for this launch without changing Aqueous settings.
+
+1. Quit Warframe and copy your current **Properties → General → Launch Options** so you can restore them.
+2. If Launch Options is empty, enter:
+
+   ```sh
+   wl-veil -f wp_commit_timing_manager_v1 %command%
+   ```
+
+   If you already set `PROTON_ENABLE_WAYLAND=1` there, keep it before `wl-veil`:
+
+   ```sh
+   PROTON_ENABLE_WAYLAND=1 wl-veil -f wp_commit_timing_manager_v1 %command%
+   ```
+
+3. Relaunch Warframe with **Vertical Sync → On** and retest. If it doesn’t help or the game won’t launch, restore your previous Launch Options and switch VSync back to **Off** if that worked better.
+
+This helped in the original report; the cause and affected Proton versions are still unconfirmed.
+
+<details id="sources">
+  <summary>Sources</summary>
+
+- Warframe: [Display settings](https://wiki.warframe.com/w/Settings/Display) and [GE-Proton’s Warframe notes](https://github.com/GloriousEggroll/proton-ge-custom/tree/GE-Proton11-11#notes).
+- Wayland: [`wl-veil` usage](https://github.com/mahkoh/wl-proxy/tree/master/apps/wl-veil) and the [commit timing protocol](https://wayland.app/protocols/commit-timing-v1).
+
+</details>
