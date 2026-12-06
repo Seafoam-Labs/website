@@ -1,0 +1,211 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+---
+
+<button class="back-to-top sf-icon-control" type="button" hidden inert>
+  <Icon name="up-arrow" />
+  <span class="sr-only min-[72rem]:not-sr-only">Back to top</span>
+</button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>(".back-to-top");
+  const heading = document.getElementById("_top");
+  const article = document.querySelector("main .sl-markdown-content");
+
+  if (button && heading && article) {
+    heading.tabIndex = -1;
+    const viewport = window.visualViewport;
+    let articleHeight = 0;
+    const updateVisibility = () => {
+      const viewportHeight = viewport?.height ?? window.innerHeight;
+      const scrollFromTop = viewport?.pageTop ?? window.scrollY;
+      const isLongArticle = articleHeight >= 4 * viewportHeight;
+      const hasFocus = document.activeElement === button;
+      button.toggleAttribute("data-eligible", isLongArticle || hasFocus);
+      button.inert =
+        !hasFocus && (!isLongArticle || scrollFromTop < 1.5 * viewportHeight);
+    };
+    const measureArticle = () => {
+      // Starlight places the title before the Markdown and both footers after it.
+      articleHeight =
+        article.getBoundingClientRect().bottom -
+        heading.getBoundingClientRect().top;
+      updateVisibility();
+    };
+    const articleResize = new ResizeObserver(measureArticle);
+    articleResize.observe(heading, { box: "border-box" });
+    articleResize.observe(article, { box: "border-box" });
+    window.addEventListener("scroll", updateVisibility, { passive: true });
+    window.addEventListener("resize", measureArticle);
+    viewport?.addEventListener("scroll", updateVisibility, { passive: true });
+    viewport?.addEventListener("resize", updateVisibility);
+    window.addEventListener("pageshow", measureArticle);
+    button.addEventListener("blur", updateVisibility);
+
+    button.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+      let destination = heading;
+      // At high zoom the navigation can fill the first screen.
+      if (
+        heading.getBoundingClientRect().top >=
+        document.documentElement.clientHeight
+      ) {
+        destination =
+          document.querySelector<HTMLElement>(".sl-skip-link") ?? heading;
+      }
+      destination.focus({ preventScroll: true });
+    });
+    button.hidden = false;
+    measureArticle();
+  }
+</script>
+
+<style>
+  :global(:root[data-has-sidebar]) {
+    --sf-back-to-top-size: max(44px, 2.75rem);
+    --sf-back-to-top-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .back-to-top {
+    --sf-back-to-top-fill: var(--sf-surface);
+    position: fixed;
+    z-index: var(--sl-z-index-navbar);
+    inset-block-end: var(--sf-back-to-top-bottom);
+    inset-inline-end: calc(16px + env(safe-area-inset-right));
+    min-inline-size: var(--sf-back-to-top-size);
+    min-block-size: var(--sf-back-to-top-size);
+    border-color: var(--sf-boundary);
+    background-color: var(--sf-back-to-top-fill);
+    transition: none;
+  }
+
+  /* Touch browsers can keep :hover after a tap, even across a scroll. */
+  @media (hover: none), (pointer: coarse) {
+    .back-to-top:hover:not(:active) {
+      border-color: var(--sf-boundary);
+      background-color: var(--sf-back-to-top-fill);
+      color: var(--sf-text);
+    }
+  }
+
+  /* The arrow path occupies only the middle half of Starlight's icon. */
+  .back-to-top :global(svg) {
+    scale: 1.5;
+  }
+
+  .back-to-top[inert] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .back-to-top {
+      transition:
+        background-color 140ms ease-out,
+        color 140ms ease-out,
+        border-color 140ms ease-out,
+        opacity var(--sf-back-to-top-fade, 160ms ease-out),
+        translate var(--sf-back-to-top-shift, 160ms ease-out);
+    }
+
+    .back-to-top[inert] {
+      --sf-back-to-top-fade: 120ms ease-in;
+      /* Reset below the resting position only once the button is transparent. */
+      --sf-back-to-top-shift: 0s 120ms;
+      translate: 0 6px;
+    }
+  }
+
+  :global(body:has(#starlight__sidebar:popover-open)) .back-to-top {
+    visibility: hidden;
+  }
+
+  @media screen and (width < 72rem) {
+    /* Keep the fixed control above the article when the short-screen outline is in flow. */
+    :global(.right-sidebar:has(> .back-to-top:not([hidden]))) {
+      position: static;
+    }
+
+    :global(.right-sidebar:has(#starlight__mobile-toc[open])) > .back-to-top {
+      visibility: hidden;
+    }
+
+    :global(:root:has(.back-to-top[data-eligible])) {
+      --sf-back-to-top-clearance: calc(
+        var(--sf-back-to-top-size) + var(--sf-back-to-top-bottom) + 8px
+      );
+      scroll-padding-block-end: var(--sf-back-to-top-clearance);
+    }
+
+    /* Even the final footer control can scroll clear of the floating button. */
+    :global(.main-frame:has(.back-to-top[data-eligible])) {
+      padding-block-end: var(--sf-back-to-top-clearance);
+    }
+  }
+
+  @media screen and (min-width: 72rem) {
+    :global(:root[data-has-sidebar]) {
+      --sf-back-to-top-size: max(48px, 3rem);
+      --sf-back-to-top-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+
+    .back-to-top {
+      --sf-back-to-top-fill: var(--sf-canvas);
+      padding-inline: 1rem;
+    }
+
+    .back-to-top :global(svg) {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
+
+    :global(.right-sidebar:has(> .back-to-top:not([hidden]))) {
+      display: flex;
+      flex-direction: column;
+      overflow: clip;
+    }
+
+    :global(
+      .right-sidebar:has(> .back-to-top:not([hidden])) > .right-sidebar-panel
+    ) {
+      flex: 1;
+      min-block-size: 0;
+      overflow-y: auto;
+      scroll-padding-block-start: inherit;
+      scrollbar-width: inherit;
+    }
+
+    :global(.right-sidebar) > .back-to-top {
+      position: static;
+      flex: none;
+      align-self: flex-start;
+      margin: 8px var(--sl-sidebar-pad-x) var(--sf-back-to-top-bottom);
+    }
+
+    /* A steady column keeps image-heavy guides the same height as the button appears or fades. */
+    :global(.main-frame:has(> .back-to-top:not([hidden]))) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    :global(.main-frame) > .back-to-top {
+      position: sticky;
+      inset-inline: auto;
+      align-self: end;
+      margin: 8px max(16px, env(safe-area-inset-right))
+        var(--sf-back-to-top-bottom) 8px;
+    }
+
+    @media (max-height: 32rem) {
+      :global(.right-sidebar:has(> .back-to-top:not([hidden]))) {
+        block-size: 100svh;
+      }
+    }
+  }
+
+  @media print {
+    .back-to-top {
+      display: none;
+    }
+  }
+</style>

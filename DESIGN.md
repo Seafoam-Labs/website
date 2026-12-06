@@ -594,3 +594,14 @@ When checking the controls in a browser, select options by clicking the radio,
 the label text, and the row padding. All three targets must apply and save the
 choice without dismissing the panel, and all use the pointer cursor. Also check
 Tab departure and Escape, including after clicking empty panel padding.
+
+### Known issue with Back to top during keyboard scrolling
+
+1. In Chromium or Firefox with animated keyboard scrolling enabled, open
+   `/welcome/#common-tasks` at 390 × 700 CSS pixels. Let the page settle and
+   hover over the **Back to top** arrow in the bottom-right corner.
+2. Press `End` or `Page Down`. Click the arrow about 50 ms after the page starts
+   moving, then let scrolling finish.
+
+The expected final `window.scrollY` is `0`. When the bug occurs, the **Welcome**
+heading receives focus and the page scrolls down again (`window.scrollY > 0`).

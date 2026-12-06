@@ -238,6 +238,7 @@ export default defineConfig({
         Sidebar: "./src/components/overrides/Sidebar.astro",
         PageTitle: "./src/components/overrides/PageTitle.astro",
         PageFrame: "./src/components/overrides/PageFrame.astro",
+        TwoColumnContent: "./src/components/overrides/TwoColumnContent.astro",
         SocialIcons: "./src/components/overrides/SocialIcons.astro",
         Footer: "./src/components/overrides/Footer.astro",
       },
