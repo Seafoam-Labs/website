@@ -75,6 +75,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
 
   for (const header of document.querySelectorAll<HTMLElement>(".site-header")) {
     const frame = header.closest<HTMLElement>(".page > .header");
+    const page = frame?.parentElement;
     const siteTriggers = [
       ...header.querySelectorAll<HTMLElement>(
         ".site-menu > .navigation-disclosure > summary",
@@ -85,7 +86,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
       ":scope > .navigation-disclosure",
     );
     const projectsTrigger = projectsDisclosure?.querySelector("summary");
-    if (!frame || siteTriggers.length === 0 || !logoLink) continue;
+    if (!frame || !page || siteTriggers.length === 0 || !logoLink) continue;
 
     const disclosures = header.querySelectorAll<HTMLDetailsElement>(
       ".navigation-disclosure",
@@ -99,19 +100,26 @@ const currentPath = Astro.url.pathname.endsWith("/")
       sidebar?.querySelector<HTMLButtonElement>(".sidebar-close");
     const docsButton =
       document.querySelector<HTMLButtonElement>(".docs-menu-toggle");
+    const outline = document.querySelector<HTMLDetailsElement>(
+      "mobile-starlight-toc details",
+    );
+    const outlineSummary = outline?.querySelector("summary");
     const headerContent = header.closest<HTMLElement>(".header-content");
     const root = document.documentElement;
-    const autoHideViewport = window.matchMedia(
-      "screen and (min-width: 72rem) and (height > 32rem)",
-    );
+    const autoHideViewport = window.matchMedia("screen and (height > 32rem)");
+    const compactViewport = window.matchMedia("(width < 72rem)");
     let autoHideEnabled = false;
     let headerHeight = frame.getBoundingClientRect().height;
     let safeAreaTop = 0;
-    let capsuleBounds = { top: 0, right: 0, bottom: 0, left: 0 };
+    let controlBounds: DOMRect[] = [];
+    let outlineBounds: DOMRect | undefined;
     let scrollState = createHeaderScrollState(window.scrollY);
     const activePointers = new Set<number>();
     let pendingUpdate = 0;
     let needsMeasurement = false;
+
+    const isInHeader = (target: Node | null) =>
+      header.contains(target) || (docsButton?.contains(target) ?? false);
 
     const closeDisclosures = (except?: HTMLDetailsElement) => {
       for (const disclosure of disclosures) {
@@ -152,6 +160,12 @@ const currentPath = Astro.url.pathname.endsWith("/")
       )
         docsButton?.focus();
       closeDisclosures();
+    });
+    sidebar?.addEventListener("toggle", (event) => {
+      updateScrollState(true, event.newState === "open");
+    });
+    outline?.addEventListener("toggle", () => {
+      updateScrollState(true, outline.open && compactViewport.matches);
     });
 
     const focusDesktopCounterpart = (focused: Element | null) => {
@@ -209,15 +223,21 @@ const currentPath = Astro.url.pathname.endsWith("/")
       const maxScrollY = root.scrollHeight - root.clientHeight;
       const scrollY = clampScrollY(window.scrollY, maxScrollY);
       const focused = document.activeElement;
-      const headerFocused = focused instanceof Node && header.contains(focused);
+      const drawerOpen = sidebar?.matches(":popover-open");
+      const headerFocused = isInHeader(focused);
       const externalFocus =
         focused instanceof HTMLElement &&
         focused !== document.body &&
         focused !== root &&
-        !headerFocused;
+        !headerFocused &&
+        !outline?.contains(focused) &&
+        !(drawerOpen && sidebar?.contains(focused));
       const interactionActive =
-        headerFocused ||
+        (headerFocused &&
+          (!compactViewport.matches || focused?.matches(":focus-visible"))) ||
         activePointers.size > 0 ||
+        drawerOpen ||
+        (outline?.open && compactViewport.matches) ||
         header.hasAttribute("data-search-open") ||
         [...disclosures].some((disclosure) => disclosure.open);
 
@@ -232,17 +252,23 @@ const currentPath = Astro.url.pathname.endsWith("/")
       };
       const proposedState = updateHeaderScrollState(scrollState, scrollInput);
       const scrollOffset = Math.min(scrollY, headerHeight);
-      // Test the position we intend to show, including an attached bar's scroll offset.
-      const focusOverlaps = Boolean(
-        autoHideEnabled &&
-        !reveal &&
-        externalFocus &&
-        overlapsHeader(
-          focused.getBoundingClientRect(),
-          capsuleBounds,
-          proposedState.attached ? scrollOffset : 0,
-        ),
-      );
+      const attachedOffset = proposedState.attached ? scrollOffset : 0;
+      const focusBounds =
+        autoHideEnabled && !reveal && externalFocus
+          ? focused.getBoundingClientRect()
+          : null;
+      // Check the proposed position. The mobile outline stops at the safe-area inset.
+      const focusOverlaps =
+        focusBounds !== null &&
+        (controlBounds.some((control) =>
+          overlapsHeader(focusBounds, control, attachedOffset),
+        ) ||
+          (outlineBounds !== undefined &&
+            overlapsHeader(
+              focusBounds,
+              outlineBounds,
+              Math.min(attachedOffset, headerHeight - safeAreaTop),
+            )));
       if (focusOverlaps) {
         scrollState = updateHeaderScrollState(scrollState, {
           ...scrollInput,
@@ -254,8 +280,9 @@ const currentPath = Astro.url.pathname.endsWith("/")
 
       if (!autoHideEnabled || focusOverlaps || !activePointers.size) {
         header.style.removeProperty("transform");
+        page.style.removeProperty("--sf-mobile-header-offset");
       }
-      frame.style.setProperty("--sf-header-scroll", `${scrollOffset}px`);
+      root.style.setProperty("--sf-header-scroll", `${scrollOffset}px`);
       frame.toggleAttribute("data-scrolled", scrollOffset > 0);
       frame.toggleAttribute(
         "data-header-attached",
@@ -316,6 +343,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
         );
       }
       headerHeight = frame.getBoundingClientRect().height;
+      root.style.setProperty("--sl-nav-height", `${headerHeight}px`);
       const nextAutoHideEnabled = autoHideViewport.matches;
       if (resetScroll || autoHideEnabled !== nextAutoHideEnabled) {
         scrollState = createHeaderScrollState(
@@ -329,19 +357,40 @@ const currentPath = Astro.url.pathname.endsWith("/")
           Number.parseFloat(
             contentStyle.getPropertyValue("--sf-header-safe-top"),
           ) || 0;
-        const bounds = header.getBoundingClientRect();
-        const top =
-          headerContent.getBoundingClientRect().top +
+        // Measure the shown controls, even while the frame or capsule is translated.
+        const frameTop = frame.getBoundingClientRect().top;
+        const capsule = header.getBoundingClientRect();
+        const capsuleTop =
+          headerContent.getBoundingClientRect().top -
+          frameTop +
           Number.parseFloat(contentStyle.paddingTop);
-        // Measure the shown position even while the capsule is translated away.
-        capsuleBounds = {
-          top,
-          bottom: top + bounds.height,
-          left: bounds.left,
-          right: bounds.right,
-        };
+        controlBounds = [
+          new DOMRect(capsule.left, capsuleTop, capsule.width, capsule.height),
+        ];
+        outlineBounds = undefined;
+        if (compactViewport.matches) {
+          const button = docsButton?.getBoundingClientRect();
+          if (button?.height) {
+            controlBounds.push(
+              new DOMRect(
+                button.left,
+                button.top - frameTop,
+                button.width,
+                button.height,
+              ),
+            );
+          }
+          const summary = outlineSummary?.getBoundingClientRect();
+          if (summary?.height) {
+            outlineBounds = new DOMRect(
+              summary.left,
+              headerHeight,
+              summary.width,
+              summary.height,
+            );
+          }
+        }
       }
-      root.style.setProperty("--sl-nav-height", `${headerHeight}px`);
       root.toggleAttribute("data-scroll-header", autoHideEnabled);
       if (!autoHideEnabled) root.style.removeProperty("--sf-wiki-sidebar-top");
       updateScrollState(true);
@@ -361,24 +410,55 @@ const currentPath = Astro.url.pathname.endsWith("/")
       });
     };
 
-    document.addEventListener("focusin", () => updateScrollState(true));
+    document.addEventListener("focusin", () => {
+      updateScrollState(true, isInHeader(document.activeElement));
+    });
     document.addEventListener("focusout", () => {
       // A blur without a new focus target still releases the interaction hold.
       queueMicrotask(() => updateScrollState(true));
     });
-    header.addEventListener("pointerdown", (event) => {
-      // Keep the pressed control under the pointer until the browser picks its release target.
+    document.addEventListener("pointerdown", (event) => {
+      const target = event.target;
+      if (
+        !(target instanceof Node) ||
+        !(isInHeader(target) || outline?.contains(target))
+      )
+        return;
+      // Freeze the rendered position until the browser picks the release target.
       if (autoHideEnabled && !activePointers.size) {
-        header.style.transform = getComputedStyle(header).transform;
+        if (compactViewport.matches) {
+          page.style.setProperty(
+            "--sf-mobile-header-offset",
+            `${frame.getBoundingClientRect().top}px`,
+          );
+        } else {
+          header.style.transform = getComputedStyle(header).transform;
+        }
       }
       activePointers.add(event.pointerId);
       updateScrollState(true, true);
     });
     const releasePointer = (event: PointerEvent) => {
-      activePointers.delete(event.pointerId);
-      updateScrollState(true);
+      if (activePointers.delete(event.pointerId)) updateScrollState(true);
     };
-    document.addEventListener("pointerup", releasePointer);
+    document.addEventListener("pointerup", (event) => {
+      if (
+        event.pointerType === "touch" &&
+        activePointers.has(event.pointerId)
+      ) {
+        // Touch browsers hit-test again for the compatibility click after pointerup.
+        // Release once its target is known, or next frame if the gesture sends no click.
+        const finishTap = () => {
+          cancelAnimationFrame(fallback);
+          document.removeEventListener("click", finishTap, true);
+          releasePointer(event);
+        };
+        const fallback = requestAnimationFrame(finishTap);
+        document.addEventListener("click", finishTap, true);
+      } else {
+        releasePointer(event);
+      }
+    });
     document.addEventListener("pointercancel", releasePointer);
     window.addEventListener("blur", () => {
       activePointers.clear();
@@ -389,8 +469,16 @@ const currentPath = Astro.url.pathname.endsWith("/")
     const headerResize = new ResizeObserver(() => scheduleUpdate(true));
     headerResize.observe(frame, { box: "border-box" });
     if (docsButton) headerResize.observe(docsButton, { box: "border-box" });
+    if (outlineSummary)
+      headerResize.observe(outlineSummary, { box: "border-box" });
     window.addEventListener("scroll", () => scheduleUpdate(), {
       passive: true,
+    });
+    // The tablet sidebar can scroll its focused link underneath the floating pill.
+    sidebar?.addEventListener("scroll", () => {
+      if (compactViewport.matches && sidebar.contains(document.activeElement)) {
+        scheduleUpdate();
+      }
     });
     window.addEventListener("resize", () => scheduleUpdate(true));
     window.addEventListener("pageshow", () => updateHeader(true));
@@ -406,7 +494,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     padding: calc(0.25rem + var(--sf-header-safe-top))
       max(16px, env(safe-area-inset-right)) 0.25rem
       max(16px, env(safe-area-inset-left));
-    background: var(--sf-canvas);
+    background: var(--sf-surface);
     pointer-events: auto;
   }
 
@@ -530,8 +618,33 @@ const currentPath = Astro.url.pathname.endsWith("/")
     }
   }
 
-  @media screen and (min-width: 72rem) and (height > 32rem) {
-    /* The backdrop occupies the header's reserved space and scrolls with the page. */
+  /* Let the current section use a second line when enlarged labels need the width. */
+  :global(mobile-starlight-toc summary) {
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: 0;
+    padding: 0 min(1rem, 16px);
+  }
+
+  :global(mobile-starlight-toc .toggle) {
+    max-inline-size: 100%;
+    padding-block: min(0.5rem, 8px);
+  }
+
+  :global(mobile-starlight-toc .display-current) {
+    flex: 1 1 8em;
+    line-height: 1.25;
+  }
+
+  /* The outline clamps the interpolated length at the device's safe area. */
+  @property --sf-mobile-header-offset {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  @media screen and (height > 32rem) {
+    /* The original bar keeps its place in the document when the pill floats back. */
     :global(:root[data-scroll-header] .page)::before {
       content: "";
       flex: none;
@@ -540,7 +653,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     }
 
     :global(:root[data-scroll-header] .page > .main-frame) {
-      padding-top: 0;
+      padding-top: var(--sl-mobile-toc-height);
     }
 
     :global(:root[data-scroll-header]) .header-content {
@@ -555,7 +668,70 @@ const currentPath = Astro.url.pathname.endsWith("/")
       .site-header {
       box-shadow: var(--sl-shadow-sm);
     }
+  }
 
+  @media screen and (width < 72rem) and (height > 32rem) {
+    /* WebKit resolves rem in root scroll padding against the initial font size.
+       Use em here for Starlight's 3rem outline and 1.5rem reading gap. */
+    :global(:root[data-scroll-header][data-has-toc]) {
+      scroll-padding-top: calc(var(--sl-nav-height) + 4.5em);
+    }
+
+    /* Starlight puts the header, Documentation button and outline in sibling branches. */
+    :global(.page:has(> .header[data-header-attached])) {
+      --sf-mobile-header-offset: calc(-1 * var(--sf-header-scroll, 0px));
+    }
+
+    :global(.page:has(> .header[data-header-hidden])) {
+      --sf-mobile-header-offset: calc(-1 * var(--sl-nav-height));
+    }
+
+    :global(
+      .page:has(> .header :focus-visible, .docs-menu-toggle:focus-visible)
+    ) {
+      --sf-mobile-header-offset: 0px;
+    }
+
+    :global(:root[data-scroll-header] .page > .header),
+    :global(:root[data-scroll-header] .docs-menu-toggle) {
+      transform: translateY(var(--sf-mobile-header-offset));
+    }
+
+    :global(:root[data-scroll-header] mobile-starlight-toc nav) {
+      /* Starlight places the outline's top border one pixel above its summary. */
+      transform: translateY(
+        max(
+          var(--sf-mobile-header-offset),
+          calc(env(safe-area-inset-top, 0px) - var(--sl-nav-height) + 1px)
+        )
+      );
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :global(.page:has(> .header[data-header-instant])) {
+        --sf-mobile-header-duration: 0s;
+      }
+
+      :global(:root[data-scroll-header] .page > .header),
+      :global(:root[data-scroll-header] .docs-menu-toggle) {
+        transition: transform var(--sf-mobile-header-duration, 150ms) ease-out;
+      }
+
+      :global(:root[data-scroll-header] mobile-starlight-toc nav) {
+        transition: --sf-mobile-header-offset
+          var(--sf-mobile-header-duration, 150ms) ease-out;
+      }
+    }
+  }
+
+  @media screen and (min-width: 50rem) and (height > 32rem) {
+    :global(:root[data-scroll-header] .page > .sidebar .sidebar-pane) {
+      inset-block-start: var(--sf-wiki-sidebar-top);
+      scroll-padding-block-start: calc(var(--sl-nav-height) + 8px);
+    }
+  }
+
+  @media screen and (min-width: 72rem) and (height > 32rem) {
     :global(.header[data-header-hidden]:not([data-header-attached]))
       .site-header {
       transform: translateY(calc(-1 * (var(--sl-nav-height) + 16px)));
@@ -578,11 +754,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
 
     :global(:root[data-scroll-header]) .site-header:focus-within {
       transform: none;
-    }
-
-    :global(:root[data-scroll-header] .page > .sidebar .sidebar-pane) {
-      inset-block-start: var(--sf-wiki-sidebar-top);
-      scroll-padding-block-start: calc(var(--sl-nav-height) + 8px);
     }
 
     :global(:root[data-scroll-header][data-has-sidebar] .right-sidebar) {
@@ -667,12 +838,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
     }
   }
 
-  @container site-navigation (min-width: 80rem) {
-    .header-content {
-      background: var(--sf-surface);
-    }
-  }
-
   .site-header[data-search-open] > :global(.navigation-disclosure),
   .site-header[data-search-open] .home-link,
   .site-header[data-search-open] .page-links,
@@ -710,6 +875,12 @@ const currentPath = Astro.url.pathname.endsWith("/")
 
     .header-content[data-docs] {
       padding-block-end: 0;
+    }
+
+    @media (width < 50rem) {
+      :global(.page > .sidebar) {
+        background: var(--sf-surface);
+      }
     }
   }
 

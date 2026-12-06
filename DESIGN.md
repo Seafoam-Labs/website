@@ -359,50 +359,45 @@ pages also reserve space for the separate Documentation control. The initial CSS
 offset matches these dimensions, and the resize observer keeps it synchronized
 with the actual frame.
 
-On every page, the header detaches when the viewport is at least 72rem wide
-and more than 32rem tall, after the script initializes. Downward document
-scrolling from the top moves the capsule and full-width backdrop away together,
-from the first pixel, with no exit transition or wait threshold. After 12px of
-upward travel, the capsule returns as floating navigation. Later downward travel
-hides that floating capsule after 24px; small reversals do not repeatedly toggle
-it. A revealed capsule stays floating when approaching the top and reattaches
-only at scroll position zero. Mid-page initialization also starts floating.
-On narrower screens taller than 32rem, the header stays fixed with a canvas
-background and the navigation controls appropriate to that width.
+Every page starts with an edge-to-edge bar in `--sf-surface`. The navigation
+pill uses the same color, with its controls inset at their normal positions.
+When the viewport is taller than `32rem`, the bar leaves with the first downward
+scroll. After `12px` of upward travel the pill floats over the page, with content
+visible and tappable in its gutters. Another `24px` of downward travel hides it.
+The backdrop stays at its original position in the document and the pill rejoins
+it at the top. Opening a page partway down starts with navigation visible.
 
-The Wiki side columns follow the remaining original header space until it scrolls
-away, then stay at the top safe-area inset. Revealing the floating capsule does
-not move either column or the article. The reserved `--sl-nav-height` continues
-to hold the full measured height for article placement and anchor clearance;
-`--sf-wiki-sidebar-top` controls the independent column offset. Starlight keeps
-its existing conservative current-section tracking line.
+On phones, the Wiki’s **Documentation** button returns on its own opaque surface
+below the pill. Beside it, readers can see and follow article links. Where a
+Wiki page has a mobile outline, **On this page** follows the bottom of the
+visible controls and stops at the top safe-area inset. The current section can
+use a second line within the row when text is enlarged. Permanent Wiki sidebars
+use `--sf-wiki-sidebar-top` to follow the original header space as it scrolls
+away. The article and its anchor clearance use the full measured
+`--sl-nav-height`, so showing navigation leaves the text in place.
 
-Header focus and open Search/disclosures keep the capsule visible. During a
-pointer press, the capsule holds its current position so the same control can
-receive the release. Releasing an interaction starts a fresh downward-travel count.
-The hidden capsule remains in the keyboard order and accessibility tree, and
-focus reveals it immediately. If it would cover a focused page or sidebar
-control, it yields without moving focus or the columns; the overlap check
-includes 8px around the focused target for its outline. This also handles the
-first sidebar link when the sidebar cannot scroll any farther upward.
+Keyboard focus in the header or its Documentation button reveals the controls
+immediately. Open Search, navigation menus and the mobile outline hold the
+header in view. A pointer press holds a moving control in place through release.
+After interaction ends, the next hide starts a fresh downward-travel count.
+On touchscreens, tapping a menu closed lets the reader scroll the header away
+even when the browser leaves focus on the button.
+Before revealing, the header checks the bounds of the focused article or sidebar
+control, including `8px` for its focus outline. It checks the navigation pill,
+the visible Documentation button and the outline row at their shown positions.
 
-Only floating capsule hide/reveal transitions animate, over 150ms. The initial
-attached departure uses the backdrop's exact scroll offset without easing or a
-floating shadow. Focus and
-explicit opening are immediate, as are all changes with reduced motion. The
-enhancement resets when leaving its viewport range and on page restoration.
+Hide and reveal transitions take `150ms`. The initial departure tracks the
+page directly. Keyboard focus, explicit opening and reduced motion take effect
+immediately. The enhancement resets when leaving its viewport range and on page
+restoration.
 No hidden state is saved. Print and no-JavaScript layouts retain their existing
 behavior. Run `node --test tests/header-scroll.test.ts` for the focused
 direction, interaction, geometry, and overlap tests.
 
-For parity, repeat the same scroll and focus sequence on the homepage, a
-standalone page, a project page, Search, the 404 page, and Wiki pages with and
-without a page outline. At the same viewport and scroll position, the capsule
-and full-width backdrop should move the same distance from the top and switch
-states at the same thresholds. Content keeps its document position throughout.
-Check both sides of the viewport thresholds, reduced motion, disabled JavaScript,
-and print. Retain the separate Documentation control and column offsets on Wiki
-pages and the page-field Search shortcut on the search page.
+For route coverage, exercise the homepage, a standalone page, a project page,
+Search, the 404 page, and Wiki pages with and without an outline. All use the
+same scroll thresholds. The [mobile scroll header specification](MOBILE_SCROLL_HEADER_SPEC.md)
+gives the expected Wiki geometry and touch, keyboard and fallback checks.
 
 Home, Projects, Wiki, Blog, and About each have 1rem horizontal padding and
 a 1rem gap between controls. The page-links group inherits the header's gap
