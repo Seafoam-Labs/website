@@ -11,7 +11,7 @@ const { path } = wikiLocation(Astro.locals.starlightRoute, Astro.url.pathname);
   type="button"
   popovertarget="starlight__sidebar"
   aria-controls="starlight__sidebar"
-  aria-label={`Browse Wiki navigation, Wiki / ${path.join(" / ")}`}
+  aria-label={`Browse Docs navigation, Docs / ${path.join(" / ")}`}
   data-pagefind-ignore
 >
   <svg
@@ -27,7 +27,7 @@ const { path } = wikiLocation(Astro.locals.starlightRoute, Astro.url.pathname);
     <path d="M1 2.5h14M1 7.5h14M8 13.5h7" />
   </svg>
   <span class="reader-path">
-    <span>Wiki</span>
+    <span>Docs</span>
     {path.map((label, index) => (
       <span
         class:list={[

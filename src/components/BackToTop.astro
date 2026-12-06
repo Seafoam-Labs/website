@@ -4,7 +4,7 @@ import { Icon } from "@astrojs/starlight/components";
 
 <button class="back-to-top sf-icon-control" type="button" hidden inert>
   <Icon name="up-arrow" />
-  <span class="sr-only min-[72rem]:not-sr-only">Back to top</span>
+  <span class="sr-only min-[62rem]:not-sr-only">Back to top</span>
 </button>
 
 <script>
@@ -120,7 +120,7 @@ import { Icon } from "@astrojs/starlight/components";
     visibility: hidden;
   }
 
-  @media screen and (width < 72rem) {
+  @media screen and (width < 62rem) {
     /* Keep the fixed control above the article when the short-screen outline is in flow. */
     :global(.right-sidebar:has(> .back-to-top:not([hidden]))) {
       position: static;
@@ -143,7 +143,7 @@ import { Icon } from "@astrojs/starlight/components";
     }
   }
 
-  @media screen and (min-width: 72rem) {
+  @media screen and (min-width: 62rem) {
     :global(:root[data-has-sidebar]) {
       --sf-back-to-top-size: max(48px, 3rem);
       --sf-back-to-top-bottom: max(8px, env(safe-area-inset-bottom));
@@ -194,12 +194,6 @@ import { Icon } from "@astrojs/starlight/components";
       align-self: end;
       margin: 8px max(16px, env(safe-area-inset-right))
         var(--sf-back-to-top-bottom) 8px;
-    }
-
-    @media (max-height: 32rem) {
-      :global(.right-sidebar:has(> .back-to-top:not([hidden]))) {
-        block-size: 100svh;
-      }
     }
   }
 

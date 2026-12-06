@@ -1,4 +1,4 @@
-/* The existing Starlight sidebar takes over at 50rem. */
+/* A documentation route has one switch between the reader and its full desktop navigation. */
 .reader-breadcrumbs,
 .wiki-guide-sections,
 .wiki-current-branch,
@@ -6,13 +6,7 @@
   display: none;
 }
 
-@media screen and (width >= 50rem) {
-  :root[data-has-sidebar] main .content-panel:first-child h1 {
-    margin-block-start: 1.5rem;
-  }
-}
-
-@media screen and (width < 50rem) {
+@media screen {
   :root[data-has-sidebar] {
     --sf-reader-paper: light-dark(white, var(--sf-canvas));
     --sf-reader-rule: color-mix(
@@ -20,7 +14,134 @@
       var(--sf-boundary) 26%,
       var(--sf-reader-paper)
     );
-    --sf-reader-gutter: 1.5rem;
+  }
+
+}
+
+@media screen and (width >= 62rem) {
+  .header-content[data-docs] {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 1px solid var(--sf-reader-rule);
+      pointer-events: none;
+    }
+  }
+  :root[data-has-sidebar] {
+    --sl-mobile-toc-height: 0rem;
+    --sf-docs-rail-default: min(24vw, clamp(14rem, calc(20vw + 1.6rem), 16rem));
+    --sl-sidebar-width: var(--sf-docs-rail-default);
+    --sl-content-pad-x: clamp(1.25rem, calc(15vw - 8rem), 3rem);
+    scroll-padding-block-start: calc(var(--sl-nav-height) + 1.5em);
+  }
+  :root[data-has-sidebar] .page > .header {
+    position: fixed;
+  }
+  :root[data-has-sidebar] .page > .main-frame {
+    padding-block-start: var(--sl-nav-height);
+  }
+  :root[data-has-sidebar] .page > .sidebar .sidebar-pane {
+    inset-block: var(--sl-nav-height) 0;
+    scroll-padding-block: 8px;
+  }
+  :root[data-has-sidebar] main .content-panel:first-child h1 {
+    margin-block-start: 1.5rem;
+  }
+  :root[data-has-sidebar] .main-frame > :has(> .right-sidebar-container) {
+    --sl-content-margin-inline: auto 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max(
+        var(--sf-docs-rail-default),
+        calc((100% + var(--sl-sidebar-width) - var(--sl-content-width)) / 2)
+      );
+  }
+  :root[data-has-sidebar] .main-pane {
+    grid-area: 1 / 1;
+    width: auto;
+    min-width: 0;
+  }
+  :root[data-has-sidebar] main .content-panel > .sl-container {
+    margin-inline: var(--sl-content-margin-inline, auto);
+  }
+  :root[data-has-sidebar] .right-sidebar-container {
+    grid-area: 1 / 2;
+    width: auto;
+    min-width: 0;
+    margin-inline-start: 0;
+  }
+  :root[data-has-sidebar] .right-sidebar {
+    position: sticky;
+    top: var(--sl-nav-height);
+    height: calc(100dvh - var(--sl-nav-height));
+    width: 100%;
+    padding-top: 0;
+    border-inline-start: 1px solid var(--sl-color-hairline);
+    overflow-y: auto;
+    scroll-padding-block-start: 8px;
+  }
+  :root[data-has-sidebar] .right-sidebar > :has(mobile-starlight-toc) {
+    display: none;
+  }
+  :root[data-has-sidebar] .right-sidebar-panel {
+    display: block;
+  }
+  :root[data-has-sidebar] .right-sidebar-panel > .sl-container {
+    width: auto;
+    max-width: calc(var(--sf-docs-rail-default) - 2 * var(--sl-sidebar-pad-x));
+  }
+  /* Without a height observer, let the grid reserve the masthead's actual wrapped height. */
+  @media (scripting: none) {
+    :root[data-has-sidebar] .page {
+      display: grid;
+      grid-template: auto minmax(0, 1fr) / var(--sl-sidebar-width) minmax(
+          0,
+          1fr
+        );
+      height: 100dvh;
+      min-height: 0;
+    }
+    :root[data-has-sidebar] .page > .header {
+      position: static;
+      grid-column: 1 / -1;
+    }
+    .header-content[data-docs] .docs-projects-menu .disclosure-panel {
+      position: absolute;
+      inset-block-start: 100%;
+      inset-inline-end: max(1rem, env(safe-area-inset-right));
+      max-block-size: calc(100dvh - 100% - 8px);
+      margin-block-start: 0;
+      overflow-y: auto;
+    }
+    :root[data-has-sidebar] .page > .sidebar {
+      min-height: 0;
+    }
+    :root[data-has-sidebar] .page > .sidebar .sidebar-pane {
+      position: static;
+      height: 100%;
+      width: 100%;
+      margin: 0;
+    }
+    :root[data-has-sidebar] .page > .main-frame {
+      container-type: size;
+      padding-block-start: 0;
+      padding-inline-start: 0;
+      overflow-y: auto;
+      scroll-padding-block-start: 1.5rem;
+    }
+    :root[data-has-sidebar] .right-sidebar {
+      top: 0;
+      height: 100cqb;
+    }
+  }
+}
+
+@media screen and (width < 62rem) {
+  :root[data-has-sidebar] {
+    --sl-text-h3: var(--sl-text-2xl);
+    --sl-text-h4: var(--sl-text-xl);
+    --sf-reader-gutter: clamp(1rem, calc(7.5% - 0.3125rem), 1.5rem);
     --sl-color-bg: var(--sf-reader-paper);
     --sl-content-pad-x: max(
       var(--sf-reader-gutter),
@@ -31,8 +152,9 @@
     scroll-padding-block-start: calc(var(--sl-nav-height) + 1rem);
   }
   :root[data-has-sidebar] .header-content[data-docs] {
+    position: relative;
     padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0
-      max(16px, env(safe-area-inset-left));
+      max(clamp(12px, 4.25%, 16px), env(safe-area-inset-left));
     background: var(--sf-reader-paper);
     box-shadow: inset 0 -1px var(--sf-reader-rule);
   }
@@ -46,34 +168,19 @@
   }
   .header-content[data-docs] .site-header .site-title {
     display: flex;
-    gap: 7px;
+    flex: 0 1 auto;
     min-inline-size: 0;
-    padding: 0;
-    color: var(--sf-text);
-    font: 600 1.3125rem/1.2 var(--sf-font-heading);
-  }
-  .header-content[data-docs] .site-header .site-title img {
-    inline-size: 25px;
-    block-size: 25px;
-  }
-  .header-content[data-docs] .site-header .site-title span {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-    clip: auto;
-    margin: 0;
   }
   .header-content[data-docs] .site-header > .navigation-disclosure,
-  .header-content[data-docs] .site-menu--leading,
-  .header-content[data-docs] .site-header[data-search-open] .site-title {
+  .header-content[data-docs] .site-menu--leading {
     display: none;
   }
-  .header-content[data-docs]
-    .site-header:not([data-search-open])
-    .site-menu--trailing {
+  .header-content[data-docs] .site-header .site-menu--trailing {
     display: block;
+    flex: none;
+  }
+  .header-content[data-docs] .site-header[data-search-open] .header-brand {
+    display: none;
   }
   :root[data-has-sidebar] mobile-starlight-toc {
     display: none;
@@ -86,15 +193,20 @@
     padding-block-start: 0;
     padding-inline-start: 0;
   }
-  /* Tall scriptless pages scroll inside .main-frame. When the document scrolls,
-     keep its reading width while the documentation tree scrolls inside its own drawer. */
+  /* Keep the article's scrollbar space while either enhanced drawer uses the viewport edge. */
   @media (scripting: enabled), (height <= 32rem) {
     :root[data-has-sidebar]:not(
-        :has(#starlight__sidebar:is(:popover-open, [data-sliding-out]))
+        :has(
+          #starlight__sidebar:is(:popover-open, [data-sliding-out]),
+          [data-docs-site-menu][open] > [popover]
+        )
       ) {
       scrollbar-gutter: stable;
     }
-    .page:has(#starlight__sidebar:is(:popover-open, [data-sliding-out]))
+    .page:has(
+        #starlight__sidebar:is(:popover-open, [data-sliding-out]),
+        [data-docs-site-menu][open] > [popover]
+      )
       > :is(.header, .main-frame) {
       overflow: hidden;
       scrollbar-gutter: stable;
@@ -207,6 +319,10 @@
   :root[data-has-sidebar] .main-frame main .content-panel:first-child {
     padding-block: 1.25rem 0;
   }
+  :root[data-has-sidebar] main .content-panel > .sl-container {
+    max-inline-size: min(75ch, 44rem);
+    margin-inline: auto;
+  }
   :root[data-has-sidebar] .main-frame main .content-panel + .content-panel {
     border: 0;
     padding-block-start: 0.5rem;
@@ -280,33 +396,14 @@
     a:not(.sl-anchor-link) {
     text-decoration: underline;
   }
-  @media (width < 22.5rem) {
-    :root[data-has-sidebar] {
-      --sf-reader-gutter: 1rem;
-    }
-    :root[data-has-sidebar] .header-content[data-docs] {
-      padding-inline-start: max(12px, env(safe-area-inset-left));
-    }
-    .header-content[data-docs] .site-header .site-title {
-      font-size: 1.15625rem;
-    }
-  }
-  @container site-navigation (width < 17rem) {
-    .header-content[data-docs] .site-header .site-title {
-      min-inline-size: 44px;
-    }
-    .header-content[data-docs] .site-header .site-title span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
-      overflow: hidden;
-    }
-  }
   @media (height <= 32rem) {
     :root[data-has-sidebar] {
       scroll-padding-block-start: 0.5rem;
     }
+  }
+  :root:has([data-docs-site-menu][open]),
+  :root:has([data-docs-site-menu][open]) .page > .main-frame {
+    overflow: hidden;
   }
   @media (scripting: none) {
     .wiki-guide-position {

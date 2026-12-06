@@ -10,7 +10,7 @@ import { Icon } from "@astrojs/starlight/components";
     type="button"
     popovertarget="starlight__sidebar"
     popovertargetaction="hide"
-    aria-label="Close Wiki navigation"
+    aria-label="Close Docs navigation"
   >
     <Icon name="close" size="20px" />
     <noscript>Close</noscript>
@@ -60,7 +60,7 @@ import { Icon } from "@astrojs/starlight/components";
     document.addEventListener("pointerup", finishScrollbarDrag);
     document.addEventListener("pointercancel", finishScrollbarDrag);
     const motion = matchMedia(
-      "screen and (width < 50rem) and (prefers-reduced-motion: no-preference)",
+      "screen and (width < 62rem) and (prefers-reduced-motion: no-preference)",
     );
     const finishExit = () => {
       pane.removeAttribute("data-sliding-out");
@@ -102,7 +102,7 @@ import { Icon } from "@astrojs/starlight/components";
     display: none;
   }
 
-  @media screen and (width < 50rem) {
+  @media screen and (width < 62rem) {
     :global(.page > .sidebar .sidebar-pane) {
       border: 0;
       inset: calc(max(56px, 3.5rem) + env(safe-area-inset-top)) auto 0 0;

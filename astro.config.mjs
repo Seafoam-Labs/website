@@ -1,6 +1,7 @@
 // @ts-check
 
 import { defineConfig } from "astro/config";
+import { readFile } from "node:fs/promises";
 import starlight from "@astrojs/starlight";
 import tailwindcss from "@tailwindcss/vite";
 import starlightChangelogs, {
@@ -15,6 +16,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Seafoam Labs",
+      routeMiddleware: "./src/docs-route-middleware.ts",
       editLink: {
         baseUrl: "https://github.com/Seafoam-Labs/website/edit/main/",
       },
@@ -263,6 +265,29 @@ export default defineConfig({
     }),
   ],
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      {
+        name: "seafoam-wiki-sidebar-breakpoint",
+        enforce: "pre",
+        async load(id) {
+          // Starlight 0.43 hard-codes this switch in its popover and its inline
+          // scroll-state restoration. Keep both native behaviors at the documentation breakpoint.
+          if (
+            !/\/@astrojs\/starlight\/dist\/components\/(PageFrame|SidebarPersister)\.astro$/.test(
+              id.replaceAll("\\", "/"),
+            )
+          )
+            return;
+          const source = await readFile(id, "utf8");
+          const original = "matchMedia('(min-width: 50em)')";
+          if (!source.includes(original))
+            this.error(
+              `Review the documentation sidebar breakpoint after the Starlight update in ${id}.`,
+            );
+          return source.replace(original, "matchMedia('(min-width: 62rem)')");
+        },
+      },
+    ],
   },
 });

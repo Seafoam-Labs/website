@@ -1,53 +1,17 @@
----
-interface Props {
-  inSiteMenu?: boolean;
-}
----
-
-{/* Starlight also calls this slot beside the sidebar. The site menu owns its mobile trigger. */}
-{Astro.props.inSiteMenu && (
-  <button
-    type="button"
-    class="docs-menu-toggle sf-nav-link"
-    popovertarget="starlight__sidebar"
-  >
-    Documentation
-  </button>
-)}
-
-{!Astro.props.inSiteMenu && (
-  <button
-    type="button"
-    class="drawer-dismiss-area"
-    popovertarget="starlight__sidebar"
-    popovertargetaction="hide"
-    aria-label="Dismiss Wiki navigation"
-    tabindex="-1"
-  />
-)}
+<button
+  type="button"
+  class="drawer-dismiss-area"
+  popovertarget="starlight__sidebar"
+  popovertargetaction="hide"
+  aria-label="Dismiss Docs navigation"
+  tabindex="-1"
+/>
 
 <style>
-  .docs-menu-toggle {
-    width: 100%;
-    min-height: 3.25rem;
-    padding: 0.75rem;
-    border: 0;
-    border-radius: 0.75rem;
-    color: var(--sf-text);
-    background: transparent;
-    font: inherit;
-    font-weight: 600;
-    text-align: start;
-    cursor: pointer;
-  }
-  .docs-menu-toggle:is(:hover, :active) {
-    background: var(--sf-action);
-    color: var(--sf-on-action);
-  }
   .drawer-dismiss-area {
     display: none;
   }
-  @media screen and (width < 50rem) {
+  @media screen and (width < 62rem) {
     /* A native hide button consumes the complete touch activation, even without scripts. */
     .drawer-dismiss-area:has(~ :global(.sidebar-pane:popover-open)) {
       display: block;

@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1408" height="832" viewBox="64 112 1408 832" role="img" aria-labelledby="mascot-mono-title mascot-mono-description">
+  <title id="mascot-mono-title">Black monochrome mascot logo</title>
+  <desc id="mascot-mono-description">One-color mascot head with twin tails, pearl earrings, and a small catlike smile. Interior spaces are transparent.</desc>
+  <defs>
+    <mask id="mascot-mono-cutout" maskUnits="userSpaceOnUse" x="64" y="112" width="1408" height="832" style="mask-type:luminance">
+      <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 352 503
+    C 321 468 282 448 244 452
+    C 178 457 118 507 98 567
+    C 88 597 81 660 105 688
+    C 129 716 142 752 155 793
+    C 168 834 151 875 106 892
+    C 113 910 140 928 174 933
+    C 243 948 322 911 350 855
+    C 374 807 366 767 379 728
+    C 392 688 388 633 382 590
+    C 382 556 369 528 352 503 Z" id="mono-left-twintail-outline" fill="#FFFFFF" />
+    <path d="M 352 503
+    C 321 468 282 448 244 452
+    C 178 457 118 507 98 567
+    C 88 597 81 660 105 688
+    C 129 716 142 752 155 793
+    C 168 834 151 875 106 892
+    C 113 910 140 928 174 933
+    C 243 948 322 911 350 855
+    C 374 807 366 767 379 728
+    C 392 688 388 633 382 590
+    C 382 556 369 528 352 503 Z" id="mono-right-twintail-outline" fill="#FFFFFF" transform="translate(1536 0) scale(-1 1)" />
+    <path d="M 339 509
+    C 311 478 274 468 242 474
+    C 183 484 148 527 130 575
+    C 167 542 208 529 255 537
+    C 203 549 129 576 119 601
+    C 109 626 111 659 127 685
+    C 143 711 161 756 176 793
+    C 191 830 176 878 143 900
+    C 188 929 261 918 307 880
+    C 347 844 357 799 349 764
+    C 348 744 340 724 344 695
+    C 349 669 365 643 368 612
+    C 370 565 362 537 339 509 Z" id="mono-left-twintail" fill="#000000" />
+    <path d="M 339 509
+    C 311 478 274 468 242 474
+    C 183 484 148 527 130 575
+    C 167 542 208 529 255 537
+    C 203 549 129 576 119 601
+    C 109 626 111 659 127 685
+    C 143 711 161 756 176 793
+    C 191 830 176 878 143 900
+    C 188 929 261 918 307 880
+    C 347 844 357 799 349 764
+    C 348 744 340 724 344 695
+    C 349 669 365 643 368 612
+    C 370 565 362 537 339 509 Z" id="mono-right-twintail" fill="#000000" transform="translate(1536 0) scale(-1 1)" />
+    <path d="M 356 648
+    C 322 669 304 703 309 734
+    C 317 711 332 688 361 675 Z" id="mono-left-twintail-inner-cut" fill="#FFFFFF" />
+    <path d="M 356 648
+    C 322 669 304 703 309 734
+    C 317 711 332 688 361 675 Z" id="mono-right-twintail-inner-cut" fill="#FFFFFF" transform="translate(1536 0) scale(-1 1)" />
+    <path d="M 357 518
+    C 370 513 392 524 415 536
+    L 407 614 L 392 667
+    C 366 668 339 651 328 622
+    C 316 592 325 541 345 524
+    Q 350 520 357 518 Z" id="mono-left-hair-band" fill="#000000" stroke="#FFFFFF" stroke-width="24" />
+    <path d="M 357 518
+    C 370 513 392 524 415 536
+    L 407 614 L 392 667
+    C 366 668 339 651 328 622
+    C 316 592 325 541 345 524
+    Q 350 520 357 518 Z" id="mono-right-hair-band" fill="#000000" stroke="#FFFFFF" stroke-width="24" transform="translate(1536 0) scale(-1 1)" />
+    <path d="M 405 565
+    C 405 468 459 399 550 365
+    C 620 320 676 319 711 284
+    C 746 250 802 273 835 325
+    C 862 338 916 340 986 365
+    C 1077 399 1131 468 1131 565
+    L 1080 640
+    C 1090 625 1132 632 1156 659
+    C 1183 698 1159 759 1121 785
+    C 1103 798 1101 799 1084 807
+    C 1008 879 898 914 768 914
+    C 638 914 528 879 452 807
+    C 435 799 433 798 415 785
+    C 377 759 353 698 380 659
+    C 404 632 446 625 456 640 Z" id="mono-face-and-ears" fill="#000000" />
+    <path d="M 1080 640
+    C 1090 625 1132 632 1156 659
+    C 1183 698 1159 759 1121 785
+    C 1103 798 1101 799 1084 807
+    C 1008 879 898 914 768 914
+    C 638 914 528 879 452 807
+    C 435 799 433 798 415 785
+    C 377 759 353 698 380 659
+    C 404 632 446 625 456 640" id="mono-face-outline" fill="none" stroke="#FFFFFF" stroke-width="26" />
+    <path d="M 611 306
+    C 515 296 441 345 399 415
+    C 371 464 361 498 370 517
+    C 380 517 393 523 404 535
+    C 406 558 402 599 392 620
+    C 395 627 399 632 403 635
+    C 414 629 426 630 435 645
+    C 446 671 470 692 496 706
+    C 482 656 474 601 484 548
+    C 496 478 542 419 616 400
+    C 700 363 835 363 920 400
+    C 994 419 1040 478 1052 548
+    C 1062 601 1054 656 1040 706
+    C 1066 692 1090 671 1101 645
+    C 1110 630 1122 629 1133 635
+    C 1137 632 1141 627 1144 620
+    C 1134 599 1130 558 1132 535
+    C 1143 523 1156 517 1166 517
+    C 1175 498 1165 464 1137 415
+    C 1095 345 1021 296 925 306 Z" id="mono-hair-frame-outline" fill="#FFFFFF" />
+    <path d="M 611 335
+    C 524 328 461 363 425 423
+    C 400 464 389 493 389 508
+    L 408 519
+    C 420 474 466 422 517 399
+    C 449 473 405 553 410 621
+    L 425 622 L 442 598
+    C 436 633 450 658 474 676
+    C 454 630 454 575 465 532
+    C 482 463 535 412 621 387
+    C 706 352 829 352 915 387
+    C 1001 412 1054 463 1071 532
+    C 1082 575 1082 630 1062 676
+    C 1086 658 1100 633 1094 598
+    L 1111 622 L 1126 621
+    C 1131 553 1087 473 1019 399
+    C 1070 422 1116 474 1128 519
+    L 1147 508
+    C 1147 493 1136 464 1111 423
+    C 1075 363 1012 328 925 335 Z" id="mono-hair-frame" fill="#000000" />
+    <path d="M 439 240
+    C 427 267 425 301 446 328
+    C 473 360 559 341 640 321
+    L 896 321
+    C 977 341 1063 360 1090 328
+    C 1111 301 1109 267 1097 240 Z" id="mono-hat-rim" fill="#000000" stroke="#FFFFFF" stroke-width="28" />
+    <path d="M 444 223
+    C 518 172 641 145 768 145
+    C 895 145 1018 172 1092 223
+    C 1103 232 1108 247 1096 256
+    C 1051 283 958 269 889 253
+    L 647 253
+    C 578 269 485 283 440 256
+    C 428 247 433 232 444 223 Z" id="mono-hat-crown" fill="#000000" stroke="#FFFFFF" stroke-width="28" />
+    <path d="M 509 236
+    C 503 238 497 236 496 231
+    C 494 225 497 221 504 218
+    C 520 212 538 206 553 204
+    C 560 202 567 205 568 211
+    C 569 217 564 222 558 223
+    C 541 226 523 231 512 235
+    Q 510 236 509 236 Z" id="mono-left-hat-highlight" fill="#000000" />
+    <path d="M 509 236
+    C 503 238 497 236 496 231
+    C 494 225 497 221 504 218
+    C 520 212 538 206 553 204
+    C 560 202 567 205 568 211
+    C 569 217 564 222 558 223
+    C 541 226 523 231 512 235
+    Q 510 236 509 236 Z" id="mono-right-hat-highlight" fill="#000000" transform="translate(1536 0) scale(-1 1)" />
+    <path d="M 703 214
+    C 718 185 743 180 778 188
+    C 860 203 922 267 934 345
+    C 947 426 910 497 852 551
+    C 812 605 751 629 701 616
+    C 731 596 753 569 763 548
+    C 767 506 744 466 711 407
+    C 716 444 725 477 738 502
+    C 678 487 644 456 625 417
+    C 602 373 603 316 620 274
+    C 638 224 666 196 703 214 Z" id="mono-forelock-outline" fill="#FFFFFF" />
+    <path d="M 704 242
+    C 675 218 655 239 640 270
+    C 621 306 618 354 630 392
+    C 643 429 667 455 699 465
+    C 683 412 686 353 706 304
+    C 710 369 734 412 755 453
+    C 766 475 774 496 780 516
+    C 797 483 808 440 807 403
+    C 827 493 808 548 754 595
+    C 810 571 854 527 882 470
+    C 915 400 907 319 873 270
+    C 842 231 796 206 752 207
+    C 732 206 719 216 728 239
+    L 738 278
+    C 727 264 717 252 704 242 Z" id="mono-forelock" fill="#000000" />
+    <path d="M 568 568
+    C 550 571 537 562 526 552
+    C 525 574 539 591 565 597 Z" id="mono-left-eyelash" fill="#FFFFFF" />
+    <path d="M 568 568
+    C 550 571 537 562 526 552
+    C 525 574 539 591 565 597 Z" id="mono-right-eyelash" fill="#FFFFFF" transform="translate(1536 0) scale(-1 1)" />
+    <ellipse cx="608" cy="594" rx="49" ry="100" id="mono-left-eye" fill="#FFFFFF" />
+    <ellipse cx="608" cy="594" rx="49" ry="100" id="mono-right-eye" fill="#FFFFFF" transform="translate(1536 0) scale(-1 1)" />
+    <ellipse cx="611" cy="531" rx="18" ry="27" id="mono-left-eye-glint" fill="#000000" />
+    <ellipse cx="611" cy="531" rx="18" ry="27" id="mono-right-eye-glint" fill="#000000" transform="translate(1536 0) scale(-1 1)" />
+    <path d="M 753 680 Q 768 675 783 680
+    Q 787 682 782 688 L 772 701
+    Q 768 706 764 701 L 754 688
+    Q 748 682 753 680 Z" id="mono-nose" fill="#FFFFFF" />
+    <path d="M 688 725
+    C 694 760 742 763 768 729
+    C 794 763 842 760 848 725" id="mono-cat-mouth" fill="none" stroke="#FFFFFF" stroke-width="17" />
+    <circle cx="565" cy="703" r="8" id="mono-left-freckle-1" fill="#FFFFFF" />
+    <circle cx="565" cy="703" r="8" id="mono-right-freckle-1" fill="#FFFFFF" transform="translate(1536 0) scale(-1 1)" />
+    <circle cx="531" cy="724" r="8" id="mono-left-freckle-2" fill="#FFFFFF" />
+    <circle cx="531" cy="724" r="8" id="mono-right-freckle-2" fill="#FFFFFF" transform="translate(1536 0) scale(-1 1)" />
+    <circle cx="601" cy="724" r="8" id="mono-left-freckle-3" fill="#FFFFFF" />
+    <circle cx="601" cy="724" r="8" id="mono-right-freckle-3" fill="#FFFFFF" transform="translate(1536 0) scale(-1 1)" />
+    <circle cx="567" cy="747" r="8" id="mono-left-freckle-4" fill="#FFFFFF" />
+    <circle cx="567" cy="747" r="8" id="mono-right-freckle-4" fill="#FFFFFF" transform="translate(1536 0) scale(-1 1)" />
+    <path d="M 411 685
+    C 428 683 443 698 446 714
+    C 418 720 413 744 438 758" id="mono-left-inner-ear" fill="none" stroke="#FFFFFF" stroke-width="17" />
+    <path d="M 411 685
+    C 428 683 443 698 446 714
+    C 418 720 413 744 438 758" id="mono-right-inner-ear" fill="none" stroke="#FFFFFF" stroke-width="17" transform="translate(1536 0) scale(-1 1)" />
+    <circle cx="451" cy="807" r="38" id="mono-left-pearl-earring" fill="#000000" stroke="#FFFFFF" stroke-width="22" />
+    <circle cx="451" cy="807" r="38" id="mono-right-pearl-earring" fill="#000000" stroke="#FFFFFF" stroke-width="22" transform="translate(1536 0) scale(-1 1)" />
+      </g>
+    </mask>
+  </defs>
+  <path fill="#000000" mask="url(#mascot-mono-cutout)" d="M 64 112 H 1472 V 944 H 64 Z" />
+</svg>

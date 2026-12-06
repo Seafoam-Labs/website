@@ -143,8 +143,8 @@ Unclassed links and buttons keep their existing component or framework styling.
 [MenuLink.astro](src/components/navigation/MenuLink.astro) renders one complete
 anchor row for the Projects and Site menus. It requires `href` and `label` and
 accepts an optional `description`, a named Starlight `icon`, `current`, and `rel`.
-The caller supplies the current-page state; only that row's label is underlined
-and its anchor receives `aria-current="page"`. Icons are decorative beside the
+The caller marks the current link with `aria-current="page"`. Its label is bold
+in the Docs masthead menus and underlined in the main-site menus. Icons are decorative beside the
 visible label. Links use normal browser navigation without client JavaScript.
 
 Rows with a description use the project treatment: an 18px label, 14px
@@ -168,12 +168,13 @@ content in the `trigger` slot and the navigation list in the default slot. The
 trigger content must include its visible label or an accessible text alternative
 for an icon. The browser owns expanded/collapsed semantics and Enter/Space
 activation; do not add redundant roles or `aria-expanded` to the summary.
-Disclosure triggers use the palette's action fill and contrasting text on hover,
+The Site menu and main-site Projects triggers use the palette's action fill and contrasting text on hover,
 matching the header's icon controls, with no underline. The same fill marks the
-open state, and the shared keyboard focus outline remains visible.
+open state on the main site. In compact Docs, the open X uses the link color
+on the surface. Both retain the shared keyboard focus outline.
 
 Use `align="start"` (the default) for Projects and `align="end"` for Site menu.
-Mark their containing navigation row with `data-navigation-header`. The popup
+Mark their containing navigation row with `data-navigation-header`. For floating menus, the popup
 starts 12px below that element's measured bottom, including when its controls
 wrap. Desktop placement follows the trigger; compact placement follows the capsule
 edge. The Header supplies its current arrangement and viewport gutter through
@@ -208,13 +209,26 @@ places any affected focus on a visible control.
 [ProjectsMenu.astro](src/components/navigation/ProjectsMenu.astro) combines the
 shared disclosure and menu links. It reads the six project labels, descriptions,
 and overview destinations from `navigation.ts` in this order: Devario, Shelly ALPM,
-Starfish, Aqueous, Pearl, and Pori. The current overview receives `aria-current="page"` and a label
-underline. Matching accepts either trailing-slash form; other pages, including
+Starfish, Aqueous, Pearl, and Pori. The current overview receives `aria-current="page"` and the menu’s current-label treatment. Matching accepts either trailing-slash form; other pages, including
 documentation within a project, do not mark an overview as the current page.
 
-The Projects label inherits DM Sans 600 from the shared disclosure trigger,
-matching the header's text links, at 1.25rem with a 1.5rem line height in both
-compact and desktop headers. In the header, its content adds 0.5rem
+In the desktop Docs masthead, the Projects label links to the Projects section of Welcome at
+`/welcome/#projects`. Its separate chevron toggles the six project links.
+The desktop label uses the same text-only hover color as Home. Moving over the
+label or chevron previews the list with the chevron pointing down. The pointer
+can cross the gap to the links. Activating the chevron keeps the list open when
+the pointer leaves and turns the chevron up. A second activation closes it.
+On opening, the list fades in and settles 10px downward over 250ms using CSS
+`ease`. Pinning continues the same entrance. Dismissal is immediate, and readers
+who prefer reduced motion see the list in its final position immediately.
+In a short window the list scrolls below the still-usable label throughout the
+entrance.
+Escape closes the list and returns keyboard focus from a project item to the
+chevron. Opening and dismissing it by hover leaves the reader’s focus in place.
+
+The main site's Projects label inherits DM Sans 600 from the shared disclosure trigger.
+In the main site's header it uses 1.25rem type with a 1.5rem line height.
+There its content adds 0.5rem
 horizontal padding to the shared trigger, giving 8px vertical
 and 16px horizontal padding at the default text size. The label and 32px
 chevron form a centered group with a 0.5rem gap. The chevron points down when
@@ -227,16 +241,31 @@ placement below its full height.
 ## Site menu
 
 [SiteMenu.astro](src/components/navigation/SiteMenu.astro) uses the shared disclosure
-with end alignment. Home is first and uses Starlight's `siteTitleHref`, matching
-the header's home link. Wiki, Blog, and About follow from
-[navigation.ts](src/data/navigation.ts), shared with the Header's inline links,
-then reads the social links from Starlight's `social` configuration. External rows
+with end alignment. Home is first and matches the header’s Home link. On the
+main site it uses Starlight’s `siteTitleHref`. Docs, Blog and About come from
+[navigation.ts](src/data/navigation.ts), followed by links from Starlight’s
+`social` configuration. In Docs, Home opens Welcome and the six project
+overviews follow as individual rows. Below a full-width divider,
+**Go to Seafoam Labs** opens the main homepage. Main-site social rows
 retain the configured labels, icons, destinations, normal tab behavior, and
 `rel="me"`. Only an exact
 internal destination receives `aria-current="page"`, accepting either
 trailing-slash form.
 
-The narrow header includes a native Projects disclosure after Home, with the six
+Below 62rem, the Docs hamburger opens a square-edged drawer against the right
+edge, from the bottom of the masthead to the bottom of the visible viewport.
+It fills the width below 24rem. At larger compact widths it uses the smaller
+of 18rem and 85vi. An outside tap on the dimmed article, Escape or the
+masthead X dismisses it and returns focus to the trigger. The breadcrumb opens
+the separate guide tree on the left.
+
+Home and the six projects have 18px leading icons. The return link has a
+trailing external-link arrow aligned beside its text. The 52px targets keep
+12px between projects. Their fills are inset 3px vertically, with a 2px focus
+outline offset 3px from the fill. Spare height sits above the footer divider.
+On short screens, the footer scrolls with the links in one column.
+
+The narrow main-site header includes a native Projects disclosure after Home, with the six
 project links from `navigation.ts`. Expanding it keeps the links inside the Site
 menu's existing scrollable panel. These rows use the ordinary link treatment;
 the wider standalone Projects menu retains its descriptions. Both placements
@@ -249,9 +278,9 @@ icon and name also change without JavaScript. The shared trigger supplies the
 44px target, circular open fill, and focus outline.
 
 Rows use the ordinary 52px minimum height with 12px gaps for separate hover and
-focus treatments. One 1px boundary divider, with 12px space above and below,
-separates the internal and social groups. It is omitted when no social links are
-configured. The panel follows its content height. The Header controls compact
+focus treatments. On the main site, a 1px boundary divider with 12px space above
+and below separates the site links from the configured social links.
+The main-site panel follows its content height. The Header controls compact
 visibility, closes the menu when switching to desktop, and moves any affected
 focus to a visible counterpart.
 
@@ -264,20 +293,18 @@ using normal browser navigation. The group can wrap when space is limited.
 
 The links reuse `sf-nav-link` for their neutral text color and shared focus
 outline. Hover and press use the link color without adding a filled background.
-The icons remain decorative alongside visually hidden labels. Header integration
-controls visibility: show this group with the full navigation and the Site menu's
-labeled social rows with the compact arrangement.
+The icons remain decorative alongside visually hidden labels. The main-site header shows the icons in its full navigation and the labeled rows
+in its compact Site menu.
 
 ## Header
 
 [Header.astro](src/components/overrides/Header.astro) owns the primary navigation
 capsule and coordinates Projects, Site menu, and inline Search. Opening one
-closes the others. Search replaces the middle navigation with its input and
-search button, retaining the logo or narrow-screen Site menu and the desktop
-social group. Escape restores
-Search focus; outside dismissal respects the clicked target.
+closes the others. On the main site, opening Search replaces the middle navigation with the field
+and retains the logo or narrow-screen Site menu and the desktop social links. Escape dismisses results and restores focus to
+the current search control. Outside dismissal respects the clicked target.
 
-The Home, Wiki, Blog, and About links use `--sf-nav-link-hover` for hover
+On the main site, the Home, Docs, Blog and About links use `--sf-nav-link-hover` for hover
 feedback instead of an underline. All four links use DM Sans 600, with no
 underline at rest or on hover. The current page retains `aria-current="page"`,
 and keyboard focus keeps the shared outline.
@@ -344,9 +371,9 @@ or desktop link. Focus within Projects moves to the hamburger when narrowing
 and to the standalone Projects trigger when widening. The rem breakpoint responds
 to enlarged text, and controls can still wrap when that text needs more space.
 
-From a container width of 64rem, it shows the inline page and social links,
-uses 2rem horizontal padding, and centers within a 77.5rem maximum width to
-match the homepage content. Desktop
+Outside the documentation, a container width of 64rem reveals the inline page and social links.
+The main site's desktop header uses 2rem horizontal padding and centers within a 77.5rem maximum width to
+match the homepage content. Its
 text links and the search input use 1.25rem text. The logo grows to 2.5rem, and
 search and social icons use 1.5rem glyphs in targets of at least 3rem.
 
@@ -358,16 +385,18 @@ wrapped or enlarged controls can increase its height. The initial CSS
 offset matches these dimensions, and the resize observer keeps it synchronized
 with the actual frame.
 
-Outside the mobile Wiki reader, pages start with an edge-to-edge bar in `--sf-surface`. The navigation
-pill uses the same color, with its controls inset at their normal positions.
-When the viewport is taller than `32rem`, the bar leaves with the first downward
-scroll. After `12px` of upward travel the pill floats over the page, with content
-visible and tappable in its gutters. Another `24px` of downward travel hides it.
-The backdrop stays at its original position in the document and the pill rejoins
-it at the top. Opening a page partway down starts with navigation visible.
+Pages start with an edge-to-edge bar. The main site uses `--sf-surface`. Docs uses the reader’s
+paper color at every width, white in light appearance and the palette canvas in dark appearance.
+The Docs masthead has a 1px bottom border in `--sf-reader-rule`.
+On the main site, the header leaves with the first downward scroll on viewports
+taller than `32rem`. It returns after `12px` of upward travel and hides again after `24px`
+of downward travel. Opening a page partway down starts with navigation visible.
+The main site brings back its inset pill, leaving the gutters visible and tappable until the
+pill rejoins the backdrop at the top.
 
-Wiki articles below 50rem use a solid 56px masthead with the existing Search
-and site menu. A full-width breadcrumb below it shows the configured Wiki
+Documentation articles below a viewport width of 62rem use a solid 56px masthead with the existing Search
+and site menu.
+A full-width breadcrumb below the masthead starts with **Docs** and shows the configured documentation
 hierarchy through the current guide. Tapping anywhere on the row opens the
 full documentation tree at that guide. The row stays with the masthead while
 reading and wraps on narrow screens. At heights up to 32rem both rows travel
@@ -375,23 +404,35 @@ with the document. Inside the tree, section links sit directly under the
 highlighted current guide. Subsections are indented one level further.
 Following a section returns to its heading. Without scripting, the native
 Close button reveals the selected heading.
-The [mobile Wiki reader specification](MOBILE_WIKI_READER_SPEC.md) covers
+The [mobile documentation reader specification](MOBILE_WIKI_READER_SPEC.md) covers
 guide navigation, section links, Back to top, theming and keyboard operation.
 
-At 50rem and above, permanent Wiki sidebars
-use `--sf-wiki-sidebar-top` to follow the original header space as it scrolls
-away. The article and its anchor clearance use the full measured
-`--sl-nav-height`, so showing navigation leaves the text in place.
+At 62rem and above, the Docs masthead shows the same mascot beside the visible **Seafoam Labs Docs**
+wordmark on the left. The full brand links to Welcome. It shares the mobile typography, 9px gap
+and optical alignment. Its leading edge sits 16px from the viewport edge, or at the left safe-area
+inset when that is larger. The full-width, square-edged masthead stays pinned at the top
+while the article scrolls in either direction, including in short desktop windows.
+The brand stays vertically centered at the left. Home and Projects are centered
+as a pair across the full visible header. Search and the button-styled
+**Go to Seafoam Labs** link with its trailing external-link icon sit together at the outer right.
+On Welcome, Home uses a bold label and `aria-current="page"`. The controls can wrap when text is enlarged.
+Navigation labels use 1rem DM Sans,
+with 0.5rem between links, a 1.3125rem Projects chevron and targets of at least 44 CSS pixels.
+The documentation reader has a permanent guide tree and a right-hand **On this page** on articles
+with headings. Both sidebars scroll independently below the masthead. The measured
+`--sl-nav-height` keeps focused content and linked sections clear of the header.
+Without JavaScript, a grid reserves the actual header height and provides an article
+scroll area below it. The native Projects disclosure scrolls within the available space.
 
-Keyboard focus in the header or its Documentation button reveals the controls
+On the main site, keyboard focus in the header reveals the controls
 immediately. Open Search, navigation menus and the mobile outline hold the
 header in view. A pointer press holds a moving control in place through release.
 After interaction ends, the next hide starts a fresh downward-travel count.
 On touchscreens, tapping a menu closed lets the reader scroll the header away
 even when the browser leaves focus on the button.
 Before revealing, the header checks the bounds of the focused article or sidebar
-control, including `8px` for its focus outline. It checks the navigation pill,
-the visible Documentation button and the outline row at their shown positions.
+control, including `8px` for its focus outline. The main site checks its inset pill
+and any visible outline row.
 
 Hide and reveal transitions take `150ms`. The initial departure tracks the
 page directly. Keyboard focus, explicit opening and reduced motion take effect
@@ -402,11 +443,11 @@ behavior. Run `node --test tests/header-scroll.test.ts` for the focused
 direction, interaction, geometry, and overlap tests.
 
 For route coverage, exercise the homepage, a standalone page, a project page,
-Search, the 404 page, and Wiki pages with and without an outline. The
+Search, the 404 page, and documentation pages with and without an outline. The
 [mobile scroll header specification](MOBILE_SCROLL_HEADER_SPEC.md) covers the
-hide-on-scroll behavior on non-reader routes and larger Wiki viewports.
+hide-on-scroll behavior on main-site routes.
 
-Home, Projects, Wiki, Blog, and About each have 1rem horizontal padding and
+On the main site's desktop header, Home, Projects, Docs, Blog, and About each have 1rem horizontal padding and
 a 1rem gap between controls. The page-links group inherits the header's gap
 so it keeps the same spacing as Home and Projects. Projects includes its label
 and chevron within that padding. Disclosure padding also uses rem so these
@@ -416,31 +457,30 @@ root text size so enlarged text keeps the compact arrangement longer. Controls
 can wrap without changing their reading order.
 
 The desktop header places a separate Home text link between the logo and
-Projects, using the header's ordinary spacing. The logo and text are independent
-links and keyboard stops, both using Starlight's `siteTitleHref`. The logo retains
-Starlight's SiteTitle component and accessible site name. Compact layouts keep
+Projects, using the header's ordinary spacing. The logo and Home are independent
+links and keyboard stops. In Docs, both open Welcome at `/welcome/`, and Home is
+marked current there. The main site keeps Starlight's SiteTitle
+component and accessible site name. Its logo and Home link use
+Starlight's `siteTitleHref`. Compact layouts keep
 the logo in the header and provide Home as the first site-menu entry. The desktop
 Home link uses the shared focus outline and the same weight as the other text
 links.
-Opening Search hides the desktop Home text link with the other navigation links,
+On the main site, opening Search hides the desktop Home link with the other navigation links,
 retaining the logo. When resizing hides the desktop Home link, focus moves to the
 site-menu trigger. When the compact menu disappears, its focused Home entry
 transfers focus to the desktop Home link.
 
-All pages use Starlight's fixed header frame; a resize observer supplies its
-measured height to `--sl-nav-height` for content and anchor spacing. The eligible
-Wiki columns use the independent offset described above. CSS supplies the
-initial offsets. Without JavaScript, the header
-stays in normal flow so native disclosures can expand without covering page
-content. The short-viewport layout also keeps the header in normal flow to leave
-room for reading.
+The header uses Starlight’s frame. A resize observer supplies its measured height
+to `--sl-nav-height` for content and anchor spacing. CSS supplies the initial offsets.
+On the main site the header stays in normal flow without JavaScript so its native
+disclosures can expand. It also stays in normal flow in short viewports.
 
-[MobileMenuToggle.astro](src/components/overrides/MobileMenuToggle.astro) preserves
-Starlight's native documentation-sidebar popover control, with a visible
-Documentation label in its own row below the compact capsule. Its measured
-height reserves enough space when the label wraps. The sidebar becomes permanent
-at Starlight's existing 50rem breakpoint; this is independent of the site's
-64rem navigation breakpoint. Opening documentation navigation closes site menus,
+The reader’s breadcrumb opens Starlight’s native documentation sidebar. Its
+[backdrop button](src/components/overrides/MobileMenuToggle.astro) dismisses the drawer with or without JavaScript.
+The Docs hamburger’s **Home** link opens Welcome, and its **Go to Seafoam Labs**
+link opens the main homepage.
+The documentation reader switches all navigation to its desktop layout at a viewport width of
+62rem. Other pages use the site header’s container breakpoints. Opening documentation navigation closes site menus,
 and opening a site menu or Search closes the compact documentation sidebar.
 
 When resizing hides a focused navigation control, the Header moves focus to its
@@ -448,10 +488,9 @@ visible counterpart, the home link, or the relevant menu control. Opening Search
 from inside a menu first establishes its visible trigger as the return target.
 Appearance changes do not reset an open menu.
 
-At viewport heights of 32rem or less, the header and mobile table of contents
-scroll with the article. Skip links use a small reading offset instead of the
-fixed-header offset. The permanent documentation sidebar occupies its own grid
-column and scrolls within the viewport. Compact documentation navigation fills
+At viewport heights of 32rem or less, the mobile documentation masthead and
+breadcrumb scroll with the article. Skip links use a small reading offset there.
+Compact documentation navigation fills
 the viewport, with a native Close documentation button supplied by
 [Sidebar.astro](src/components/overrides/Sidebar.astro). That override retains
 Starlight's sidebar content, state persistence, and navigation behavior.
@@ -462,7 +501,7 @@ The homepage retains Starlight's configured hero and original Chel image. Its
 scoped layout places the introduction before the mascot on compact screens and
 beside it on desktop. Copy and actions stay left aligned; the compact mascot
 is centered below them. The title uses solid palette colors, followed by the
-approved tagline and one Learn more link to the Wiki. Product-page heroes keep
+approved tagline and one Learn more link to the documentation. Product-page heroes keep
 their existing presentation.
 
 The homepage uses one [ProjectCard.astro](src/components/ProjectCard.astro) for
@@ -513,7 +552,7 @@ light mode and twilight in dark mode, for both Classic and Sea Glass. Links,
 the appearance control, copyright, and separate CDN77 sponsorship and JetBrains
 support credits are real content above the illustration. The original shellheart
 identifies the brand. Pages with Starlight's documentation sidebar retain the
-compact Wiki footer. Starlight's metadata and pagination remain on all pages.
+compact documentation footer. Starlight's metadata and pagination remain on all pages.
 
 [SiteFooter.astro](src/components/SiteFooter.astro) owns the shared footer.
 The [PageFrame override](src/components/overrides/PageFrame.astro) places it
@@ -559,8 +598,8 @@ intercept pointer input and is omitted from print.
 The homepage frame lets the illustration span the viewport while its hero,
 project content, and footer links share a 77.5rem maximum width. The former
 resource cards and standalone Powered by block are removed. Their useful
-destinations and credit remain in the footer or Wiki; the package repository
-is still linked from the Wiki introduction. The footer distinguishes CDN77 under
+destinations and credit remain in the footer or documentation; the package repository
+is still linked from the documentation introduction. The footer distinguishes CDN77 under
 "Sponsored by" from JetBrains under "Supported by" and retains the JetBrains
 subscription attribution and trademark notice.
 

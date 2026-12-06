@@ -28,6 +28,11 @@ export default defineConfig(
     },
   },
   astro.configs["flat/recommended"],
+  {
+    // Browser regressions use the QA environment's optional Playwright install.
+    files: ["tests/browser/*.mjs"],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
   // `client-side-ts` extracts <script> tags from Astro components.
   {
     files: ["**/*.astro"],

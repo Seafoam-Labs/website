@@ -4,6 +4,7 @@ import MenuLink from "./MenuLink.astro";
 import NavigationDisclosure from "./NavigationDisclosure.astro";
 import { projectPages } from "../../data/navigation";
 
+const { hasSidebar } = Astro.locals.starlightRoute;
 const currentPath = Astro.url.pathname.endsWith("/")
   ? Astro.url.pathname
   : `${Astro.url.pathname}/`;
@@ -11,7 +12,11 @@ const currentPath = Astro.url.pathname.endsWith("/")
 
 <NavigationDisclosure>
   <span class="projects-trigger" slot="trigger">
-    <span class="projects-label">Projects</span>
+    {hasSidebar ? (
+      <span class="sr-only">Project links</span>
+    ) : (
+      <span class="projects-label">Projects</span>
+    )}
     <Icon name="down-caret" size="32px" />
   </span>
   <ul class="projects-list">
@@ -36,7 +41,9 @@ const currentPath = Astro.url.pathname.endsWith("/")
     line-height: 1.5rem;
   }
 
-  :global(details[open] > summary) .projects-trigger :global(svg) {
+  :global(details[open]:not([data-hover-preview]) > summary)
+    .projects-trigger
+    :global(svg) {
     transform: rotate(180deg);
   }
 

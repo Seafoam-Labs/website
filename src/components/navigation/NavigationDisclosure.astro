@@ -1,16 +1,29 @@
 ---
 interface Props {
   align?: "start" | "end";
+  docsSiteMenu?: boolean;
 }
 
-const { align = "start" } = Astro.props;
+const { align = "start", docsSiteMenu = false } = Astro.props;
 ---
 
-<details class="navigation-disclosure not-content" data-align={align}>
+<details
+  class="navigation-disclosure not-content"
+  data-align={align}
+  data-docs-site-menu={docsSiteMenu || undefined}
+>
   <summary class="disclosure-trigger sf-nav-link">
     <slot name="trigger" />
   </summary>
   <div class="disclosure-panel">
+    {docsSiteMenu && (
+      <button
+        class="docs-menu-scrim"
+        type="button"
+        tabindex="-1"
+        aria-label="Dismiss site menu"
+      ></button>
+    )}
     <slot />
   </div>
 </details>
@@ -21,22 +34,63 @@ const { align = "start" } = Astro.props;
   )) {
     const trigger = disclosure.querySelector("summary");
     const panel = disclosure.querySelector<HTMLElement>(".disclosure-panel");
-    if (!trigger || !panel || !("showPopover" in panel)) continue;
+    if (!trigger || !panel) continue;
+
+    const docsSiteMenu = disclosure.hasAttribute("data-docs-site-menu");
+    if (docsSiteMenu) {
+      panel.querySelector(".docs-menu-scrim")?.addEventListener("click", () => {
+        trigger.focus({ preventScroll: true });
+        disclosure.open = false;
+      });
+      trigger.addEventListener("click", () => {
+        if (disclosure.open) trigger.focus({ preventScroll: true });
+      });
+      window.addEventListener("pagehide", () => {
+        disclosure.open = false;
+      });
+      panel.addEventListener("focusin", ({ target }) => {
+        if (
+          target instanceof HTMLAnchorElement &&
+          target.matches(":focus-visible")
+        ) {
+          // Firefox can leave a wrapped link partly outside the scrollable panel.
+          target.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      });
+    }
+    const hasPopover = typeof panel.showPopover === "function";
+    if (!hasPopover && !docsSiteMenu) continue;
 
     const header = disclosure.closest("[data-navigation-header]") ?? disclosure;
+    const masthead = header.closest(".header-content") ?? header;
+    const hoverGroup = disclosure.closest<HTMLElement>(
+      "[data-hover-disclosure]",
+    );
+    const controls = hoverGroup ?? disclosure;
     const desktop = window.matchMedia("(min-width: 64rem)");
 
     // Add the top-layer enhancement here so native details still work without JavaScript.
-    panel.popover = "manual";
+    if (hasPopover) panel.popover = "manual";
 
     const positionPanel = () => {
-      if (!disclosure.open) return;
+      if (!disclosure.open || !hasPopover) return;
 
       const viewport = window.visualViewport;
       const viewportTop = viewport?.offsetTop ?? 0;
       const viewportLeft = viewport?.offsetLeft ?? 0;
       const viewportHeight = viewport?.height ?? window.innerHeight;
       const viewportWidth = viewport?.width ?? window.innerWidth;
+      if (docsSiteMenu) {
+        const top = Math.max(
+          viewportTop,
+          masthead.getBoundingClientRect().bottom,
+        );
+        panel.style.top = `${top}px`;
+        panel.style.left = `${viewportLeft}px`;
+        panel.style.width = `${viewportWidth}px`;
+        panel.style.height = `${Math.max(0, viewportTop + viewportHeight - top)}px`;
+        return;
+      }
       const gutter = Number.parseFloat(
         getComputedStyle(panel).getPropertyValue("--viewport-gutter"),
       );
@@ -46,13 +100,17 @@ const { align = "start" } = Astro.props;
         .trim();
       const alignToTrigger = layout ? layout === "desktop" : desktop.matches;
       const anchorBounds = alignToTrigger
-        ? trigger.getBoundingClientRect()
+        ? (hoverGroup ?? trigger).getBoundingClientRect()
         : headerBounds;
       let top = Math.max(headerBounds.bottom + 12, viewportTop + gutter);
       // A short viewport needs room for readable rows, even when the capsule wraps.
       const useViewport = viewportTop + viewportHeight - top - gutter < 240;
       const verticalGutter = useViewport ? 8 : gutter;
-      if (useViewport) top = viewportTop + verticalGutter;
+      if (useViewport) {
+        top = viewportTop + verticalGutter;
+        // The Docs Projects label remains a usable link above its dropdown.
+        if (hoverGroup) top = Math.max(top, anchorBounds.bottom);
+      }
       panel.toggleAttribute("data-viewport-panel", useViewport);
 
       panel.style.maxWidth = `${viewportWidth - gutter * 2}px`;
@@ -77,7 +135,11 @@ const { align = "start" } = Astro.props;
         Math.min(left, viewportLeft + viewportWidth - panelWidth - gutter),
       )}px`;
       panel.style.top = `${top}px`;
-      if (top < headerBounds.bottom && document.activeElement === trigger) {
+      if (
+        !hoverGroup &&
+        top < headerBounds.bottom &&
+        document.activeElement === trigger
+      ) {
         panel.querySelector("a")?.focus();
       }
     };
@@ -90,43 +152,107 @@ const { align = "start" } = Astro.props;
           detail: { open: disclosure.open },
         }),
       );
-      panel.togglePopover(disclosure.open);
+      if (hasPopover) panel.togglePopover(disclosure.open);
       positionPanel();
     };
 
     disclosure.addEventListener("toggle", updateDisclosure);
     if (disclosure.open) updateDisclosure();
 
+    if (hoverGroup) {
+      let firstMoveInside = true;
+      hoverGroup.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse") firstMoveInside = true;
+      });
+      hoverGroup.addEventListener("pointermove", (event) => {
+        // A new page can appear under a stationary pointer after following Projects.
+        if (!firstMoveInside || event.pointerType !== "mouse" || event.buttons)
+          return;
+        firstMoveInside = false;
+        if (!disclosure.open) {
+          disclosure.setAttribute("data-hover-preview", "");
+          disclosure.open = true;
+        }
+      });
+      trigger.addEventListener("click", (event) => {
+        if (!disclosure.hasAttribute("data-hover-preview")) return;
+        // Pin the visible preview without toggling the native disclosure closed.
+        if (disclosure.open) event.preventDefault();
+        disclosure.removeAttribute("data-hover-preview");
+      });
+      disclosure.addEventListener("toggle", () => {
+        if (!disclosure.open) disclosure.removeAttribute("data-hover-preview");
+      });
+      const closeOnLeave = () => {
+        if (
+          disclosure.hasAttribute("data-hover-preview") &&
+          !panel.contains(document.activeElement)
+        )
+          disclosure.open = false;
+      };
+      document.addEventListener("pointermove", (event) => {
+        if (
+          !disclosure.hasAttribute("data-hover-preview") ||
+          event.pointerType !== "mouse" ||
+          !(event.target instanceof Node) ||
+          hoverGroup.contains(event.target)
+        )
+          return;
+        const anchor = hoverGroup.getBoundingClientRect();
+        const popup = panel.getBoundingClientRect();
+        // A pointer may cross the space below the label at any speed or angle.
+        if (
+          event.clientY >= anchor.bottom &&
+          event.clientY <= popup.top &&
+          event.clientX >= Math.min(anchor.left, popup.left) &&
+          event.clientX <= Math.max(anchor.right, popup.right)
+        )
+          return;
+        closeOnLeave();
+      });
+      document.documentElement.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse") closeOnLeave();
+      });
+    }
+
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && disclosure.open) {
         event.preventDefault();
+        const returnFocus =
+          !hoverGroup || disclosure.contains(document.activeElement);
+        if (returnFocus) trigger.focus({ preventScroll: docsSiteMenu });
         disclosure.open = false;
-        trigger.focus();
       }
     });
 
-    document.addEventListener("pointerdown", (event) => {
-      if (
-        disclosure.open &&
-        event.target instanceof Node &&
-        !disclosure.contains(event.target)
-      ) {
-        disclosure.open = false;
-      }
-    });
+    // A pan across the exposed masthead should move the zoomed viewport without dismissing the drawer.
+    document.addEventListener(
+      docsSiteMenu ? "click" : "pointerdown",
+      (event) => {
+        if (
+          disclosure.open &&
+          event.target instanceof Node &&
+          !controls.contains(event.target)
+        ) {
+          disclosure.open = false;
+        }
+      },
+    );
 
     document.addEventListener("focusin", (event) => {
       if (
         disclosure.open &&
         event.target instanceof Node &&
-        !disclosure.contains(event.target)
+        !controls.contains(event.target)
       ) {
         disclosure.open = false;
       }
     });
 
     const headerResize = new ResizeObserver(positionPanel);
-    headerResize.observe(header, { box: "border-box" });
+    headerResize.observe(docsSiteMenu ? masthead : header, {
+      box: "border-box",
+    });
     headerResize.observe(trigger, { box: "border-box" });
     window.addEventListener("resize", positionPanel);
     window.addEventListener("scroll", positionPanel, { passive: true });
@@ -199,12 +325,13 @@ const { align = "start" } = Astro.props;
 
   .disclosure-panel {
     --viewport-gutter: var(--sf-navigation-gutter, 16px);
+    --panel-padding: 1rem;
 
     box-sizing: border-box;
     inline-size: 22.5rem;
     max-inline-size: 100%;
     margin-block-start: 0.75rem;
-    padding: 1rem;
+    padding: var(--panel-padding);
     border: 1.5px solid var(--sf-boundary);
     border-radius: 1.5rem;
     background: var(--sf-surface);
@@ -217,13 +344,88 @@ const { align = "start" } = Astro.props;
     margin: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scroll-padding-block: 1rem;
+    scroll-padding-block: var(--panel-padding);
   }
 
   .disclosure-panel[data-viewport-panel] {
-    padding: 8px;
+    --panel-padding: 8px;
     border-radius: 24px;
-    scroll-padding-block: 8px;
+  }
+
+  [data-docs-site-menu] > .disclosure-panel {
+    max-inline-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  [data-docs-site-menu] > .disclosure-panel:not([popover]) {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    inline-size: 100%;
+    block-size: max(0px, calc(100dvh - 100%));
+  }
+
+  .docs-menu-scrim {
+    display: none;
+  }
+
+  .disclosure-panel[popover] > .docs-menu-scrim {
+    display: block;
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: color-mix(in srgb, var(--sf-reader-paper) 81%, transparent);
+    pointer-events: auto;
+  }
+
+  [data-docs-site-menu][open] > .disclosure-trigger:not(:hover, :active) {
+    background: var(--sf-surface);
+    color: var(--sf-link);
+  }
+
+  @media (hover: none) {
+    [data-docs-site-menu][open] > .disclosure-trigger:not(:active) {
+      background: var(--sf-surface);
+      color: var(--sf-link);
+    }
+  }
+
+  @property --sf-projects-menu-offset {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-hover-disclosure])
+      details[open]
+      > .disclosure-panel:popover-open {
+      translate: 0 var(--sf-projects-menu-offset);
+      transition:
+        opacity 250ms ease,
+        --sf-projects-menu-offset 250ms ease;
+
+      /* In a short window, the menu settles flush with the clickable Projects link. */
+      &[data-viewport-panel] {
+        clip-path: inset(calc(0px - var(--sf-projects-menu-offset)) 0 0);
+      }
+
+      @starting-style {
+        opacity: 0;
+        --sf-projects-menu-offset: -10px;
+      }
+    }
   }
 
   @media (min-width: 64rem) {

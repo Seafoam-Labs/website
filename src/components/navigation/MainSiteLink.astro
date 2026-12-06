@@ -1,0 +1,10 @@
+---
+import ExternalLink from "../../assets/icons/external-link.svg";
+
+const { siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a class="sf-action sf-action--secondary" href={siteTitleHref}>
+  <span>Go to Seafoam Labs</span>
+  <ExternalLink aria-hidden="true" focusable="false" />
+</a>
