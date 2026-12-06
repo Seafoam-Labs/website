@@ -84,6 +84,21 @@
 
   :root[data-has-sidebar] .page > .main-frame {
     padding-block-start: 0;
+    padding-inline-start: 0;
+  }
+  /* Tall scriptless pages scroll inside .main-frame. When the document scrolls,
+     keep its reading width while the documentation tree scrolls inside its own drawer. */
+  @media (scripting: enabled), (height <= 32rem) {
+    :root[data-has-sidebar]:not(
+        :has(#starlight__sidebar:is(:popover-open, [data-sliding-out]))
+      ) {
+      scrollbar-gutter: stable;
+    }
+    .page:has(#starlight__sidebar:is(:popover-open, [data-sliding-out]))
+      > :is(.header, .main-frame) {
+      overflow: hidden;
+      scrollbar-gutter: stable;
+    }
   }
   @media (height > 32rem) {
     :root[data-has-sidebar] .page > .header {
@@ -94,8 +109,7 @@
   .reader-breadcrumbs {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.625rem;
+    gap: 1.125rem;
     width: 100%;
     min-block-size: max(44px, 2.75rem);
     padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.5rem
@@ -142,10 +156,16 @@
       text-decoration: underline;
     }
   }
-  .sidebar-pane .wiki-current-branch {
+  .sidebar-pane :is(.wiki-current-branch, .wiki-guide-sections) {
     display: block;
+  }
+  /* Reader-inserted lists share the guide and inset of Starlight’s nested branches. */
+  .sidebar-pane
+    :is(.wiki-current-branch, .wiki-guide-sections, .wiki-guide-sections ul) {
+    margin-inline-start: var(--sl-sidebar-item-padding-inline);
+    border-inline-start: 1px solid var(--sl-color-hairline-light);
+    padding-inline-start: var(--sl-sidebar-item-padding-inline);
     list-style: none;
-    padding-inline-start: 1rem;
   }
   .wiki-current-guide {
     display: block;
@@ -158,18 +178,11 @@
     overflow-wrap: anywhere;
   }
   .sidebar-pane .wiki-guide-sections {
-    display: block;
-    margin: 0.25rem 0 0.5rem;
-    padding-inline-start: 1rem;
+    margin-block-start: 0.25rem;
   }
-  .wiki-guide-sections ul {
-    list-style: none;
-    margin: 0;
-    padding-inline-start: 1rem;
-  }
-  .wiki-guide-sections,
-  .wiki-guide-sections li {
-    list-style: none;
+  .sidebar-pane li:has(> .wiki-guide-sections) {
+    /* Keep the space below the sections inside their parent’s guide. */
+    padding-block-end: 0.5rem;
   }
   .wiki-guide-sections a {
     display: block;

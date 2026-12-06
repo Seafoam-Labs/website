@@ -4,9 +4,9 @@ import { Icon } from "@astrojs/starlight/components";
 ---
 
 <div class="sidebar-heading">
-  <span>Wiki navigation</span>
+  <span>Navigation</span>
   <button
-    class="sidebar-close sf-nav-link"
+    class="sidebar-close sf-icon-control"
     type="button"
     popovertarget="starlight__sidebar"
     popovertargetaction="hide"
@@ -18,6 +18,85 @@ import { Icon } from "@astrojs/starlight/components";
 </div>
 <DefaultSidebar />
 
+<script>
+  const pane = document.getElementById("starlight__sidebar");
+  if (pane) {
+    let idleTimer = 0;
+    pane.dataset.scrollbar = "idle";
+    pane.addEventListener("scroll", () => {
+      if (!pane.matches(":popover-open")) return;
+      pane.dataset.scrollbar = "scrolling";
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        pane.dataset.scrollbar = "idle";
+      }, 500);
+    });
+    const updateScrollbarHover = (event: PointerEvent) => {
+      pane.toggleAttribute(
+        "data-scrollbar-hover",
+        event.pointerType !== "touch" &&
+          pane.contains(
+            document.elementFromPoint(event.clientX, event.clientY),
+          ),
+      );
+    };
+    let draggingScrollbar = false;
+    pane.addEventListener("pointerenter", updateScrollbarHover);
+    pane.addEventListener("pointerdown", (event) => {
+      // The native gutter targets the pane itself. Its content fills the rest.
+      draggingScrollbar =
+        event.target === pane &&
+        event.pointerType !== "touch" &&
+        event.button === 0;
+    });
+    pane.addEventListener("pointerleave", () => {
+      if (!draggingScrollbar) pane.removeAttribute("data-scrollbar-hover");
+    });
+    const finishScrollbarDrag = (event: PointerEvent) => {
+      if (!draggingScrollbar) return;
+      draggingScrollbar = false;
+      updateScrollbarHover(event);
+    };
+    document.addEventListener("pointerup", finishScrollbarDrag);
+    document.addEventListener("pointercancel", finishScrollbarDrag);
+    const motion = matchMedia(
+      "screen and (width < 50rem) and (prefers-reduced-motion: no-preference)",
+    );
+    const finishExit = () => {
+      pane.removeAttribute("data-sliding-out");
+      pane.inert = false;
+    };
+    const isDrawerSlide = (animation: Animation) =>
+      animation instanceof CSSTransition &&
+      animation.transitionProperty === "translate";
+    pane.addEventListener("beforetoggle", (event) => {
+      if (event.newState === "open") {
+        finishExit();
+        return;
+      }
+      if (!motion.matches) return;
+      // Some browsers immediately remove a closed popover from the top layer.
+      // Keep the same pane painted without delaying native dismissal or focus return.
+      pane.setAttribute("data-sliding-out", "");
+      pane.inert = true;
+      requestAnimationFrame(async () => {
+        await Promise.allSettled(
+          pane
+            .getAnimations()
+            .filter(isDrawerSlide)
+            .map((slide) => slide.finished),
+        );
+        if (
+          !pane.matches(":popover-open") &&
+          !pane.getAnimations().some(isDrawerSlide)
+        )
+          finishExit();
+      });
+    });
+    motion.addEventListener("change", finishExit);
+  }
+</script>
+
 <style>
   .sidebar-heading {
     display: none;
@@ -25,7 +104,8 @@ import { Icon } from "@astrojs/starlight/components";
 
   @media screen and (width < 50rem) {
     :global(.page > .sidebar .sidebar-pane) {
-      inset: calc(max(56px, 3.5rem) + env(safe-area-inset-top)) 0 0;
+      border: 0;
+      inset: calc(max(56px, 3.5rem) + env(safe-area-inset-top)) auto 0 0;
       width: 100%;
       height: auto;
       margin: 0;
@@ -36,8 +116,143 @@ import { Icon } from "@astrojs/starlight/components";
         max(12px, env(safe-area-inset-bottom));
       overscroll-behavior: contain;
     }
-    :global(.sidebar-pane)::backdrop {
+    @media (width >= 24rem) {
+      :global(.page > .sidebar .sidebar-pane) {
+        width: min(85%, 22rem);
+      }
+    }
+    @media (forced-colors: none) {
+      :global(.sidebar-pane) {
+        /* Native scrollbar parts repaint an interpolated currentColor across engines. */
+        color: var(--sf-boundary);
+        --sf-scroll-track: color-mix(in srgb, currentColor 12%, transparent);
+      }
+      :global(.sidebar-pane .sidebar-content) {
+        color: var(--sl-color-text);
+      }
+      :global(
+        .sidebar-pane[data-scrollbar="idle"]:not([data-scrollbar-hover])
+      ) {
+        color: transparent;
+      }
+      @supports not selector(::-webkit-scrollbar) {
+        :global(.sidebar-pane) {
+          scrollbar-width: thin;
+          scrollbar-color: currentColor var(--sf-scroll-track);
+        }
+      }
+      /* A narrow painted thumb inside a wider native drag target. */
+      :global(.sidebar-pane)::-webkit-scrollbar {
+        width: 12px;
+      }
+      :global(.sidebar-pane)::-webkit-scrollbar-track,
+      :global(.sidebar-pane)::-webkit-scrollbar-thumb {
+        border: 4px solid transparent;
+        border-radius: 1rem;
+        background-clip: padding-box;
+      }
+      :global(.sidebar-pane)::-webkit-scrollbar-track {
+        background-color: var(--sf-scroll-track);
+      }
+      :global(.sidebar-pane)::-webkit-scrollbar-thumb {
+        background-color: currentColor;
+      }
+    }
+    :global(.page > .sidebar .sidebar-pane:not(:popover-open)) {
+      display: none;
+    }
+    /* Starlight's sidebar typography and mobile footer otherwise change at 50rem. */
+    :global(.sidebar-pane .top-level > li + li) {
+      margin-block-start: 0.75rem;
+    }
+    :global(.sidebar-pane .large) {
+      font-size: var(--sl-text-lg);
+    }
+    :global(.sidebar-pane .top-level a:not(.wiki-guide-sections a)) {
+      font-size: inherit;
+    }
+    :global(.sidebar-pane .md\:sl-hidden) {
+      /* The language selector renders only on multilingual sites. */
+      display: contents;
+    }
+    /* Keep the scrim painted through dismissal after the native backdrop disappears. */
+    :global(.page > .sidebar)::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: var(--sl-z-index-navbar);
+      pointer-events: none;
       background: rgb(17 26 24 / 40%);
+      opacity: 0;
+    }
+    :global(.page > .sidebar:has(.sidebar-pane:popover-open))::before {
+      opacity: 1;
+    }
+    :global(.sidebar-pane)::backdrop {
+      background: transparent;
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      :global(.page > .sidebar) {
+        --sf-drawer-motion: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      :global(.page > .sidebar .sidebar-pane[popover]) {
+        translate: -100% 0;
+        transition:
+          translate var(--sf-drawer-motion),
+          color 150ms ease;
+      }
+      :global(
+        .page > .sidebar .sidebar-pane[popover][data-scrollbar="scrolling"]
+      ) {
+        transition-property: translate;
+      }
+      :global(.page > .sidebar .sidebar-pane:popover-open) {
+        translate: 0;
+      }
+      @starting-style {
+        :global(.page > .sidebar .sidebar-pane:popover-open) {
+          translate: -100% 0;
+        }
+      }
+      :global(
+        .page > .sidebar .sidebar-pane[data-sliding-out]:not(:popover-open)
+      ) {
+        display: block;
+        pointer-events: none;
+        z-index: calc(var(--sl-z-index-navbar) + 1);
+      }
+      :global(.page > .sidebar)::before {
+        transition: opacity var(--sf-drawer-motion);
+      }
+      @media (scripting: none) {
+        @supports (overlay: auto) and (interactivity: inert) {
+          /* Only a popover toggle changes this offset. Resizing a permanent sidebar keeps it closed. */
+          @property --sf-native-drawer-offset {
+            syntax: "<percentage>";
+            inherits: false;
+            initial-value: -100%;
+          }
+          :global(.page > .sidebar .sidebar-pane[popover]) {
+            translate: var(--sf-native-drawer-offset) 0;
+            transition:
+              --sf-native-drawer-offset var(--sf-drawer-motion),
+              display var(--sf-drawer-motion) allow-discrete,
+              overlay var(--sf-drawer-motion) allow-discrete;
+          }
+          :global(.page > .sidebar .sidebar-pane[popover]:popover-open) {
+            --sf-native-drawer-offset: 0%;
+          }
+          @starting-style {
+            :global(.page > .sidebar .sidebar-pane[popover]:popover-open) {
+              --sf-native-drawer-offset: -100%;
+            }
+          }
+          :global(.page > .sidebar .sidebar-pane[popover]:not(:popover-open)) {
+            interactivity: inert;
+          }
+        }
+      }
     }
     @media (height <= 32rem) {
       :global(.page > .sidebar .sidebar-pane) {
@@ -52,9 +267,6 @@ import { Icon } from "@astrojs/starlight/components";
         max(1rem, env(safe-area-inset-bottom))
         max(var(--sf-reader-gutter), env(safe-area-inset-left));
     }
-    :global(.sidebar-pane ul ul li) {
-      border-inline-start: 0;
-    }
     .sidebar-heading {
       position: sticky;
       top: 0;
@@ -67,24 +279,21 @@ import { Icon } from "@astrojs/starlight/components";
       background: var(--sf-reader-paper);
       color: var(--sf-text);
       font: 600 1.25rem/1.3 var(--sf-font-heading);
+      overflow-wrap: anywhere;
     }
     .sidebar-close {
-      display: inline-flex;
       flex: none;
-      align-items: center;
-      justify-content: center;
-      width: 44px;
-      min-height: 44px;
+      min-inline-size: 44px;
+      min-block-size: 44px;
       padding: 8px;
       border: 0;
-      border-radius: 999px;
-      background: var(--sf-reader-paper);
-      color: var(--sf-text);
-      cursor: pointer;
+    }
+    .sidebar-close :global(svg) {
+      inline-size: 20px;
+      block-size: 20px;
     }
     @media (scripting: none) {
       .sidebar-close {
-        width: auto;
         gap: 0.35rem;
         font: inherit;
       }

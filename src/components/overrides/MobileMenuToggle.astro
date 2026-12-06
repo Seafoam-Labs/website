@@ -15,6 +15,17 @@ interface Props {
   </button>
 )}
 
+{!Astro.props.inSiteMenu && (
+  <button
+    type="button"
+    class="drawer-dismiss-area"
+    popovertarget="starlight__sidebar"
+    popovertargetaction="hide"
+    aria-label="Dismiss Wiki navigation"
+    tabindex="-1"
+  />
+)}
+
 <style>
   .docs-menu-toggle {
     width: 100%;
@@ -33,8 +44,25 @@ interface Props {
     background: var(--sf-action);
     color: var(--sf-on-action);
   }
-  @media (width < 50rem) {
-    :global(body:has(#starlight__sidebar:popover-open)) {
+  .drawer-dismiss-area {
+    display: none;
+  }
+  @media screen and (width < 50rem) {
+    /* A native hide button consumes the complete touch activation, even without scripts. */
+    .drawer-dismiss-area:has(~ :global(.sidebar-pane:popover-open)) {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: calc(var(--sl-z-index-navbar) - 1);
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    :global(
+      body:has(#starlight__sidebar:is(:popover-open, [data-sliding-out]))
+    ) {
       overflow: hidden;
     }
   }

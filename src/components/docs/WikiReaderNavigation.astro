@@ -14,6 +14,18 @@ const { path } = wikiLocation(Astro.locals.starlightRoute, Astro.url.pathname);
   aria-label={`Browse Wiki navigation, Wiki / ${path.join(" / ")}`}
   data-pagefind-ignore
 >
+  <svg
+    width="1rem"
+    height="1rem"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="M1 2.5h14M1 7.5h14M8 13.5h7" />
+  </svg>
   <span class="reader-path">
     <span>Wiki</span>
     {path.map((label, index) => (
@@ -28,5 +40,4 @@ const { path } = wikiLocation(Astro.locals.starlightRoute, Astro.url.pathname);
       </span>
     ))}
   </span>
-  <Icon name="down-caret" size="1rem" />
 </button>
