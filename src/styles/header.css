@@ -439,6 +439,20 @@
     position: absolute;
     inset: 0;
   }
+  .site-header .header-search,
+  .site-header[data-search-open] .header-search {
+    /* The unused space falls between Search and the centered navigation. */
+    flex: 0.7 1 0;
+    min-inline-size: 8rem;
+    max-inline-size: 19.6rem;
+    margin-inline-start: 1.5rem;
+  }
+  .header-search :global(#starlight__search input) {
+    min-block-size: 0;
+    padding-block: 0.5rem;
+    border-radius: 999px;
+    font-size: 1rem;
+  }
   .home-link {
     padding-inline: 0.75rem;
   }

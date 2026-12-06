@@ -15,7 +15,10 @@
       var(--sf-reader-paper)
     );
   }
-
+  /* Article scroll padding must not move the reader when a masthead selection changes. */
+  :root[data-has-sidebar]:has(site-search input:focus) {
+    scroll-padding-block-start: 0;
+  }
 }
 
 @media screen and (width >= 62rem) {
@@ -179,8 +182,45 @@
     display: block;
     flex: none;
   }
-  .header-content[data-docs] .site-header[data-search-open] .header-brand {
-    display: none;
+  .header-content[data-docs] #starlight__search {
+    margin-inline-start: 0.75rem;
+  }
+  /* Below this measure the wordmark and both actions leave too little room for a query. */
+  @container site-navigation (inline-size < 32.5rem) {
+    .header-content[data-docs] .site-header[data-search-open] {
+      display: grid;
+      grid-template:
+        "brand submit menu" minmax(max(56px, 3.5rem), auto)
+        "field field field" auto / minmax(0, 1fr) auto auto;
+      row-gap: 0;
+      padding-block-end: 0.5rem;
+
+      .site-title {
+        grid-area: brand;
+        justify-self: start;
+        max-inline-size: 100%;
+      }
+      .site-menu--trailing {
+        grid-area: menu;
+      }
+      .header-search,
+      site-search,
+      .search-interface:not([hidden]) {
+        display: contents;
+      }
+      #starlight__search {
+        grid-area: field;
+        margin-inline-start: 0;
+      }
+      [data-search-submit],
+      site-search[data-closing] > [data-search-open] {
+        grid-area: submit;
+      }
+      site-search[data-closing] > [data-search-open] {
+        position: static;
+        transform: none;
+      }
+    }
   }
   :root[data-has-sidebar] mobile-starlight-toc {
     display: none;
