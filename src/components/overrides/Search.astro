@@ -40,6 +40,13 @@ const isSearchPage =
   </a>
 ) : (
   <site-search>
+    {Astro.locals.starlightRoute.hasSidebar && (
+      <noscript>
+        <a class="sf-icon-control" href={searchPage} aria-label={label}>
+          <Icon name="magnifier" />
+        </a>
+      </noscript>
+    )}
     <button
       class="sf-icon-control"
       data-search-open

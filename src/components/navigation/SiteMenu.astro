@@ -3,13 +3,15 @@ import config from "virtual:starlight/user-config";
 import { Icon } from "@astrojs/starlight/components";
 import MenuLink from "./MenuLink.astro";
 import NavigationDisclosure from "./NavigationDisclosure.astro";
+import GuideMenuButton from "../overrides/MobileMenuToggle.astro";
 import { projectPages, sitePages } from "../../data/navigation";
 
 interface Props {
   includeProjects?: boolean;
+  readerNavigation?: boolean;
 }
 
-const { includeProjects = false } = Astro.props;
+const { includeProjects = false, readerNavigation = false } = Astro.props;
 
 const socialLinks = config.social || [];
 const { siteTitleHref } = Astro.locals.starlightRoute;
@@ -37,8 +39,13 @@ const currentPath = Astro.url.pathname.endsWith("/")
         current={siteTitleHref === currentPath}
       />
     </li>
-    {includeProjects && (
-      <li>
+    {readerNavigation && (
+      <li class="reader-link">
+        <GuideMenuButton inSiteMenu />
+      </li>
+    )}
+    {(includeProjects || readerNavigation) && (
+      <li class:list={{ "reader-link": !includeProjects }}>
         <details class="site-projects">
           <summary class="site-projects-trigger">
             Projects
@@ -75,6 +82,11 @@ const currentPath = Astro.url.pathname.endsWith("/")
 </NavigationDisclosure>
 
 <style>
+  @media (min-width: 50rem), print {
+    .reader-link {
+      display: none;
+    }
+  }
   .open-menu {
     display: flex;
   }

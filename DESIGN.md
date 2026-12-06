@@ -350,16 +350,15 @@ match the homepage content. Desktop
 text links and the search input use 1.25rem text. The logo grows to 2.5rem, and
 search and social icons use 1.5rem glyphs in targets of at least 3rem.
 
-All pages use the same compact header at every width:
-a 4rem minimum capsule with 0.25rem outer spacing above and below. The Projects
+The compact site header uses a 4rem minimum capsule with 0.25rem outer spacing
+above and below. The Projects
 trigger omits its inner vertical padding, retaining its label, caret, and 48px
 target at the default text size. A single-row header is 4.5rem tall;
-wrapped or enlarged controls can increase its height. Below 50rem, documentation
-pages also reserve space for the separate Documentation control. The initial CSS
+wrapped or enlarged controls can increase its height. The initial CSS
 offset matches these dimensions, and the resize observer keeps it synchronized
 with the actual frame.
 
-Every page starts with an edge-to-edge bar in `--sf-surface`. The navigation
+Outside the mobile Wiki reader, pages start with an edge-to-edge bar in `--sf-surface`. The navigation
 pill uses the same color, with its controls inset at their normal positions.
 When the viewport is taller than `32rem`, the bar leaves with the first downward
 scroll. After `12px` of upward travel the pill floats over the page, with content
@@ -367,11 +366,19 @@ visible and tappable in its gutters. Another `24px` of downward travel hides it.
 The backdrop stays at its original position in the document and the pill rejoins
 it at the top. Opening a page partway down starts with navigation visible.
 
-On phones, the Wiki’s **Documentation** button returns on its own opaque surface
-below the pill. Beside it, readers can see and follow article links. Where a
-Wiki page has a mobile outline, **On this page** follows the bottom of the
-visible controls and stops at the top safe-area inset. The current section can
-use a second line within the row when text is enlarged. Permanent Wiki sidebars
+Wiki articles below 50rem use a solid 56px masthead with the existing Search
+and site menu. A full-width breadcrumb below it shows the configured Wiki
+hierarchy through the current guide. Tapping anywhere on the row opens the
+full documentation tree at that guide. The row stays with the masthead while
+reading and wraps on narrow screens. At heights up to 32rem both rows travel
+with the document. Inside the tree, section links sit directly under the
+highlighted current guide. Subsections are indented one level further.
+Following a section returns to its heading. Without scripting, the native
+Close button reveals the selected heading.
+The [mobile Wiki reader specification](MOBILE_WIKI_READER_SPEC.md) covers
+guide navigation, section links, Back to top, theming and keyboard operation.
+
+At 50rem and above, permanent Wiki sidebars
 use `--sf-wiki-sidebar-top` to follow the original header space as it scrolls
 away. The article and its anchor clearance use the full measured
 `--sl-nav-height`, so showing navigation leaves the text in place.
@@ -395,9 +402,9 @@ behavior. Run `node --test tests/header-scroll.test.ts` for the focused
 direction, interaction, geometry, and overlap tests.
 
 For route coverage, exercise the homepage, a standalone page, a project page,
-Search, the 404 page, and Wiki pages with and without an outline. All use the
-same scroll thresholds. The [mobile scroll header specification](MOBILE_SCROLL_HEADER_SPEC.md)
-gives the expected Wiki geometry and touch, keyboard and fallback checks.
+Search, the 404 page, and Wiki pages with and without an outline. The
+[mobile scroll header specification](MOBILE_SCROLL_HEADER_SPEC.md) covers the
+hide-on-scroll behavior on non-reader routes and larger Wiki viewports.
 
 Home, Projects, Wiki, Blog, and About each have 1rem horizontal padding and
 a 1rem gap between controls. The page-links group inherits the header's gap

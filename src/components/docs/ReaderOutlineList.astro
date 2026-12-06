@@ -1,0 +1,20 @@
+---
+import type { StarlightRouteData } from "@astrojs/starlight/route-data";
+
+interface Props {
+  items: NonNullable<StarlightRouteData["toc"]>["items"];
+  label?: string;
+}
+---
+
+<ul
+  class={Astro.props.label ? "wiki-guide-sections" : undefined}
+  aria-label={Astro.props.label}
+>
+  {Astro.props.items.map((item) => (
+    <li>
+      <a href={`#${item.slug}`}>{item.text}</a>
+      {item.children.length > 0 && <Astro.self items={item.children} />}
+    </li>
+  ))}
+</ul>

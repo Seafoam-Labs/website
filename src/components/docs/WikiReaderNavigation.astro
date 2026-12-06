@@ -1,0 +1,32 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+import { wikiLocation } from "../../utils/wiki-path";
+import "../../styles/wiki-reader.css";
+
+const { path } = wikiLocation(Astro.locals.starlightRoute, Astro.url.pathname);
+---
+
+<button
+  class="reader-breadcrumbs"
+  type="button"
+  popovertarget="starlight__sidebar"
+  aria-controls="starlight__sidebar"
+  aria-label={`Browse Wiki navigation, Wiki / ${path.join(" / ")}`}
+  data-pagefind-ignore
+>
+  <span class="reader-path">
+    <span>Wiki</span>
+    {path.map((label, index) => (
+      <span
+        class:list={[
+          "reader-path-step",
+          { "reader-path-current": index === path.length - 1 },
+        ]}
+      >
+        <Icon name="right-caret" size=".75rem" />
+        <span>{label}</span>
+      </span>
+    ))}
+  </span>
+  <Icon name="down-caret" size="1rem" />
+</button>

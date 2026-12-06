@@ -6,6 +6,7 @@ import SiteTitle from "virtual:starlight/components/SiteTitle";
 import SocialIcons from "virtual:starlight/components/SocialIcons";
 import ProjectsMenu from "../navigation/ProjectsMenu.astro";
 import SiteMenu from "../navigation/SiteMenu.astro";
+import WikiReaderNavigation from "../docs/WikiReaderNavigation.astro";
 import { sitePages } from "../../data/navigation";
 
 const shouldRenderSearch =
@@ -58,11 +59,12 @@ const currentPath = Astro.url.pathname.endsWith("/")
       <SocialIcons />
     </div>
     <div class="site-menu site-menu--trailing">
-      <SiteMenu />
+      <SiteMenu readerNavigation={hasSidebar} />
     </div>
     {config.isMultilingual && <LanguageSelect />}
   </nav>
 </div>
+{hasSidebar && <WikiReaderNavigation />}
 
 <script>
   import {
@@ -100,6 +102,14 @@ const currentPath = Astro.url.pathname.endsWith("/")
       sidebar?.querySelector<HTMLButtonElement>(".sidebar-close");
     const docsButton =
       document.querySelector<HTMLButtonElement>(".docs-menu-toggle");
+    const breadcrumb = frame.querySelector<HTMLButtonElement>(
+      ".reader-breadcrumbs",
+    );
+    const currentGuide = sidebar?.querySelector<HTMLAnchorElement>(
+      'a[aria-current="page"]',
+    );
+    let sidebarTrigger: Element | null = null;
+    let sectionDestination: { heading: HTMLElement; hash: string } | undefined;
     const outline = document.querySelector<HTMLDetailsElement>(
       "mobile-starlight-toc details",
     );
@@ -108,6 +118,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     const root = document.documentElement;
     const autoHideViewport = window.matchMedia("screen and (height > 32rem)");
     const compactViewport = window.matchMedia("(width < 72rem)");
+    const readerViewport = window.matchMedia("(width < 50rem)");
     let autoHideEnabled = false;
     let headerHeight = frame.getBoundingClientRect().height;
     let safeAreaTop = 0;
@@ -150,18 +161,104 @@ const currentPath = Astro.url.pathname.endsWith("/")
       updateScrollState(true);
     });
 
+    const focusGuideInPane = (
+      pane: HTMLElement,
+      guide: HTMLElement,
+      spaceAbove: number,
+    ) => {
+      guide.focus({ preventScroll: true });
+      // Only scroll the pane so the article keeps its reading position.
+      pane.scrollTop +=
+        guide.getBoundingClientRect().top -
+        pane.getBoundingClientRect().top -
+        spaceAbove;
+    };
+
     sidebar?.addEventListener("beforetoggle", (event) => {
       if (event.newState !== "open") return;
-      search?.dispatchEvent(new Event("site-search-dismiss"));
-      if (
-        [...disclosures].some((disclosure) =>
-          disclosure.contains(document.activeElement),
-        )
+      sidebarTrigger = event.source ?? document.activeElement;
+      for (
+        let group = currentGuide?.closest("details");
+        group;
+        group = group.parentElement?.closest("details")
       )
-        docsButton?.focus();
+        group.open = true;
+      search?.dispatchEvent(new Event("site-search-dismiss"));
       closeDisclosures();
     });
+    sidebar?.addEventListener("click", (event) => {
+      if (
+        !readerViewport.matches ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>(".wiki-guide-sections a")
+          : null;
+      if (!link) return;
+      const heading = document.getElementById(
+        decodeURIComponent(link.hash.slice(1)),
+      );
+      if (!heading) return;
+      event.preventDefault();
+      sectionDestination = { heading, hash: link.hash };
+      sidebar.hidePopover();
+    });
     sidebar?.addEventListener("toggle", (event) => {
+      const open = event.newState === "open";
+      breadcrumb?.setAttribute("aria-expanded", String(open));
+      docsButton?.setAttribute("aria-expanded", String(open));
+      if (readerViewport.matches) {
+        if (open) {
+          if (currentGuide) {
+            const titleHeight =
+              sidebarClose?.parentElement?.getBoundingClientRect().height ?? 0;
+            const precedingGuides = Math.min(72, sidebar.clientHeight * 0.15);
+            focusGuideInPane(
+              sidebar,
+              currentGuide,
+              titleHeight + precedingGuides,
+            );
+          } else sidebarClose?.focus({ preventScroll: true });
+        } else {
+          if (sectionDestination) {
+            const { heading, hash } = sectionDestination;
+            sectionDestination = undefined;
+            // Wait for Starlight to release the article's inert state on close.
+            requestAnimationFrame(() => {
+              if (location.hash !== hash) location.hash = hash;
+              heading.focus({ preventScroll: true });
+              (
+                heading.closest(".sl-heading-wrapper") ?? heading
+              ).scrollIntoView({ block: "start", behavior: "instant" });
+            });
+          } else if (
+            !header.hasAttribute("data-search-open") &&
+            ![...disclosures].some((item) => item.open)
+          ) {
+            if (sidebarTrigger === breadcrumb)
+              breadcrumb?.focus({ preventScroll: true });
+            else focusSiteMenu({ preventScroll: true });
+          }
+          sidebarTrigger = null;
+        }
+      } else if (!open && sidebarTrigger) {
+        // The permanent sidebar replaces the popover when the viewport widens.
+        const focused = document.activeElement;
+        if (!sidebar.contains(focused) || !focused?.checkVisibility()) {
+          const guide = currentGuide?.checkVisibility()
+            ? currentGuide
+            : currentGuide?.closest(".wiki-current-branch")
+                ?.previousElementSibling;
+          if (guide instanceof HTMLElement)
+            focusGuideInPane(sidebar, guide, 16);
+        }
+        sidebarTrigger = null;
+      }
       updateScrollState(true, event.newState === "open");
     });
     outline?.addEventListener("toggle", () => {
@@ -178,8 +275,8 @@ const currentPath = Astro.url.pathname.endsWith("/")
       (counterpart ?? logoLink).focus();
     };
 
-    const focusSiteMenu = () => {
-      siteTriggers.find((trigger) => trigger.checkVisibility())?.focus();
+    const focusSiteMenu = (options?: FocusOptions) => {
+      siteTriggers.find((trigger) => trigger.checkVisibility())?.focus(options);
     };
 
     // CSS can hide a focused control before ResizeObserver runs.
@@ -188,6 +285,8 @@ const currentPath = Astro.url.pathname.endsWith("/")
       const focused = event.target;
       if (!(focused instanceof HTMLElement) || focused.checkVisibility())
         return;
+      // The Wiki tree takes focus when its site-menu invoker disappears.
+      if (focused === docsButton && sidebarTrigger) return;
 
       if (
         focused.closest(".site-projects") &&
@@ -206,13 +305,23 @@ const currentPath = Astro.url.pathname.endsWith("/")
         }
       } else if ([...desktopGroups].some((group) => group.contains(focused))) {
         focusSiteMenu();
-      } else if (focused === docsButton || focused === sidebarClose) {
+      } else if (
+        focused === docsButton ||
+        focused === sidebarClose ||
+        focused === breadcrumb
+      ) {
         const sidebarLink =
           sidebar?.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ??
           sidebar?.querySelector("a");
         sidebarLink?.focus();
-      } else if (sidebar?.contains(focused) && !sidebar.checkVisibility()) {
-        docsButton?.focus();
+      } else if (
+        !sidebarTrigger &&
+        sidebar?.contains(focused) &&
+        !sidebar.checkVisibility()
+      ) {
+        if (readerViewport.matches && breadcrumb)
+          breadcrumb.focus({ preventScroll: true });
+        else focusSiteMenu({ preventScroll: true });
       }
     });
 
@@ -336,15 +445,11 @@ const currentPath = Astro.url.pathname.endsWith("/")
         }
         navigationLayout = nextLayout;
       }
-      if (docsButton?.checkVisibility()) {
-        document.documentElement.style.setProperty(
-          "--sf-docs-control-height",
-          docsButton.getBoundingClientRect().height + "px",
-        );
-      }
       headerHeight = frame.getBoundingClientRect().height;
       root.style.setProperty("--sl-nav-height", `${headerHeight}px`);
-      const nextAutoHideEnabled = autoHideViewport.matches;
+      const nextAutoHideEnabled =
+        autoHideViewport.matches &&
+        !(headerContent?.hasAttribute("data-docs") && readerViewport.matches);
       if (resetScroll || autoHideEnabled !== nextAutoHideEnabled) {
         scrollState = createHeaderScrollState(
           clampScrollY(window.scrollY, root.scrollHeight - root.clientHeight),
@@ -369,17 +474,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
         ];
         outlineBounds = undefined;
         if (compactViewport.matches) {
-          const button = docsButton?.getBoundingClientRect();
-          if (button?.height) {
-            controlBounds.push(
-              new DOMRect(
-                button.left,
-                button.top - frameTop,
-                button.width,
-                button.height,
-              ),
-            );
-          }
           const summary = outlineSummary?.getBoundingClientRect();
           if (summary?.height) {
             outlineBounds = new DOMRect(
@@ -468,12 +562,17 @@ const currentPath = Astro.url.pathname.endsWith("/")
     // Apply measured spacing after resize delivery; it can change the frame's size.
     const headerResize = new ResizeObserver(() => scheduleUpdate(true));
     headerResize.observe(frame, { box: "border-box" });
-    if (docsButton) headerResize.observe(docsButton, { box: "border-box" });
     if (outlineSummary)
       headerResize.observe(outlineSummary, { box: "border-box" });
-    window.addEventListener("scroll", () => scheduleUpdate(), {
-      passive: true,
-    });
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (autoHideEnabled) scheduleUpdate();
+      },
+      {
+        passive: true,
+      },
+    );
     // The tablet sidebar can scroll its focused link underneath the floating pill.
     sidebar?.addEventListener("scroll", () => {
       if (compactViewport.matches && sidebar.contains(document.activeElement)) {
@@ -483,6 +582,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     window.addEventListener("resize", () => scheduleUpdate(true));
     window.addEventListener("pageshow", () => updateHeader(true));
     autoHideViewport.addEventListener("change", () => updateHeader(true));
+    readerViewport.addEventListener("change", () => updateHeader(true));
     updateHeader();
   }
 </script>
@@ -612,12 +712,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
     block-size: 20px;
   }
 
-  @media (width < 50rem) {
-    .header-content[data-docs] {
-      padding-block-end: calc(var(--sf-docs-control-height, 44px) + 24px);
-    }
-  }
-
   /* Let the current section use a second line when enlarged labels need the width. */
   :global(mobile-starlight-toc summary) {
     flex-wrap: wrap;
@@ -677,7 +771,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
       scroll-padding-top: calc(var(--sl-nav-height) + 4.5em);
     }
 
-    /* Starlight puts the header, Documentation button and outline in sibling branches. */
+    /* The header and tablet outline live in sibling branches. */
     :global(.page:has(> .header[data-header-attached])) {
       --sf-mobile-header-offset: calc(-1 * var(--sf-header-scroll, 0px));
     }
@@ -686,14 +780,11 @@ const currentPath = Astro.url.pathname.endsWith("/")
       --sf-mobile-header-offset: calc(-1 * var(--sl-nav-height));
     }
 
-    :global(
-      .page:has(> .header :focus-visible, .docs-menu-toggle:focus-visible)
-    ) {
+    :global(.page:has(> .header :focus-visible)) {
       --sf-mobile-header-offset: 0px;
     }
 
-    :global(:root[data-scroll-header] .page > .header),
-    :global(:root[data-scroll-header] .docs-menu-toggle) {
+    :global(:root[data-scroll-header] .page > .header) {
       transform: translateY(var(--sf-mobile-header-offset));
     }
 
@@ -712,8 +803,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
         --sf-mobile-header-duration: 0s;
       }
 
-      :global(:root[data-scroll-header] .page > .header),
-      :global(:root[data-scroll-header] .docs-menu-toggle) {
+      :global(:root[data-scroll-header] .page > .header) {
         transition: transform var(--sf-mobile-header-duration, 150ms) ease-out;
       }
 
@@ -860,7 +950,9 @@ const currentPath = Astro.url.pathname.endsWith("/")
 
   @media (width < 50rem) {
     :global(:root[data-has-sidebar]) {
-      --sl-nav-height: calc(8.5rem + env(safe-area-inset-top));
+      --sl-nav-height: calc(
+        max(56px, 3.5rem) + max(44px, 2.75rem) + env(safe-area-inset-top)
+      );
     }
   }
 

@@ -1,84 +1,41 @@
 ---
-import { Icon } from "@astrojs/starlight/components";
+interface Props {
+  inSiteMenu?: boolean;
+}
 ---
 
-<button
-  type="button"
-  popovertarget="starlight__sidebar"
-  class="docs-menu-toggle sf-nav-link"
->
-  <Icon name="bars" class="open-docs" size="1.25rem" />
-  <Icon name="close" class="close-docs" size="1.25rem" />
-  <span>Documentation</span>
-</button>
+{/* Starlight also calls this slot beside the sidebar. The site menu owns its mobile trigger. */}
+{Astro.props.inSiteMenu && (
+  <button
+    type="button"
+    class="docs-menu-toggle sf-nav-link"
+    popovertarget="starlight__sidebar"
+  >
+    Documentation
+  </button>
+)}
 
 <style>
   .docs-menu-toggle {
-    position: fixed;
-    inset-block-start: calc(
-      var(--sl-nav-height) - var(--sf-docs-control-height, 44px) - 16px
-    );
-    inset-inline-start: max(16px, env(safe-area-inset-left));
-    z-index: var(--sl-z-index-navbar);
-    box-sizing: border-box;
-    max-inline-size: calc(
-      100% - max(16px, env(safe-area-inset-left)) -
-        max(16px, env(safe-area-inset-right))
-    );
-    gap: 8px;
-    padding: 8px;
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.75rem;
     border: 0;
-    border-radius: 999px;
-    background: var(--sf-surface);
+    border-radius: 0.75rem;
+    color: var(--sf-text);
+    background: transparent;
     font: inherit;
     font-weight: 600;
+    text-align: start;
     cursor: pointer;
   }
-
-  .docs-menu-toggle :global(svg) {
-    flex: none;
-    inline-size: 20px;
-    block-size: 20px;
-  }
-
-  .docs-menu-toggle:has(~ :popover-open) {
+  .docs-menu-toggle:is(:hover, :active) {
     background: var(--sf-action);
     color: var(--sf-on-action);
   }
-
-  .docs-menu-toggle:has(~ :popover-open) :global(.open-docs),
-  .docs-menu-toggle:not(:has(~ :popover-open)) :global(.close-docs) {
-    display: none;
-  }
-
-  @media (min-width: 50rem), print {
-    .docs-menu-toggle {
-      display: none;
-    }
-  }
-
-  @media (scripting: none) {
-    .docs-menu-toggle {
-      position: static;
-      margin: 8px 16px 16px;
-    }
-  }
-
-  @media (max-height: 32rem) and (scripting: enabled) {
-    .docs-menu-toggle {
-      position: absolute;
-    }
-  }
-</style>
-
-<style is:global>
-  body:has(#starlight__sidebar:popover-open) {
-    overflow: hidden;
-  }
-
-  @media (min-width: 50rem) {
-    body:has(#starlight__sidebar:popover-open) {
-      overflow: auto;
+  @media (width < 50rem) {
+    :global(body:has(#starlight__sidebar:popover-open)) {
+      overflow: hidden;
     }
   }
 </style>
