@@ -19,6 +19,7 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
     {docsSiteMenu && (
       <button
         class="docs-menu-scrim"
+        data-close-docs-menu
         type="button"
         tabindex="-1"
         aria-label="Dismiss site menu"
@@ -37,14 +38,15 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
     if (!trigger || !panel) continue;
 
     const docsSiteMenu = disclosure.hasAttribute("data-docs-site-menu");
+    const closeAndFocusTrigger = () => {
+      trigger.inert = false;
+      trigger.focus({ preventScroll: docsSiteMenu });
+      disclosure.open = false;
+    };
     if (docsSiteMenu) {
-      panel.querySelector(".docs-menu-scrim")?.addEventListener("click", () => {
-        trigger.focus({ preventScroll: true });
-        disclosure.open = false;
-      });
-      trigger.addEventListener("click", () => {
-        if (disclosure.open) trigger.focus({ preventScroll: true });
-      });
+      for (const button of panel.querySelectorAll("[data-close-docs-menu]")) {
+        button.addEventListener("click", closeAndFocusTrigger);
+      }
       window.addEventListener("pagehide", () => {
         disclosure.open = false;
       });
@@ -62,7 +64,6 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
     if (!hasPopover && !docsSiteMenu) continue;
 
     const header = disclosure.closest("[data-navigation-header]") ?? disclosure;
-    const masthead = header.closest(".header-content") ?? header;
     const hoverGroup = disclosure.closest<HTMLElement>(
       "[data-hover-disclosure]",
     );
@@ -81,14 +82,10 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
       const viewportHeight = viewport?.height ?? window.innerHeight;
       const viewportWidth = viewport?.width ?? window.innerWidth;
       if (docsSiteMenu) {
-        const top = Math.max(
-          viewportTop,
-          masthead.getBoundingClientRect().bottom,
-        );
-        panel.style.top = `${top}px`;
+        panel.style.top = `${viewportTop}px`;
         panel.style.left = `${viewportLeft}px`;
         panel.style.width = `${viewportWidth}px`;
-        panel.style.height = `${Math.max(0, viewportTop + viewportHeight - top)}px`;
+        panel.style.height = `${viewportHeight}px`;
         return;
       }
       const gutter = Number.parseFloat(
@@ -144,7 +141,7 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
       }
     };
 
-    const updateDisclosure = () => {
+    const updateDisclosure = async () => {
       // Let the owner reveal a translated header before measuring its popup.
       disclosure.dispatchEvent(
         new CustomEvent("navigation-disclosure-toggle", {
@@ -152,8 +149,33 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
           detail: { open: disclosure.open },
         }),
       );
-      if (hasPopover) panel.togglePopover(disclosure.open);
+      if (!hasPopover) return;
+      if (docsSiteMenu && !disclosure.open) {
+        trigger.inert = false;
+        panel.inert = true;
+        // Release keyboard focus immediately; keep the panel painted for its exit.
+        const slides = panel
+          .getAnimations({ subtree: true })
+          .filter(
+            (animation) =>
+              animation instanceof CSSTransition &&
+              animation.transitionProperty === "translate",
+          );
+        await Promise.allSettled(slides.map((slide) => slide.finished));
+        if (!disclosure.open) panel.hidePopover();
+        return;
+      }
+      panel.inert = false;
+      panel.togglePopover(disclosure.open);
       positionPanel();
+      if (docsSiteMenu) {
+        panel
+          .querySelector<HTMLButtonElement>(
+            ".docs-menu-actions button:not([hidden])",
+          )
+          ?.focus({ preventScroll: true });
+        trigger.inert = true;
+      }
     };
 
     disclosure.addEventListener("toggle", updateDisclosure);
@@ -220,12 +242,12 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
         event.preventDefault();
         const returnFocus =
           !hoverGroup || disclosure.contains(document.activeElement);
-        if (returnFocus) trigger.focus({ preventScroll: docsSiteMenu });
-        disclosure.open = false;
+        if (returnFocus) closeAndFocusTrigger();
+        else disclosure.open = false;
       }
     });
 
-    // A pan across the exposed masthead should move the zoomed viewport without dismissing the drawer.
+    // Dismiss a drawer on the completed click so a touch pan can scroll it.
     document.addEventListener(
       docsSiteMenu ? "click" : "pointerdown",
       (event) => {
@@ -250,9 +272,7 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
     });
 
     const headerResize = new ResizeObserver(positionPanel);
-    headerResize.observe(docsSiteMenu ? masthead : header, {
-      box: "border-box",
-    });
+    headerResize.observe(header, { box: "border-box" });
     headerResize.observe(trigger, { box: "border-box" });
     window.addEventListener("resize", positionPanel);
     window.addEventListener("scroll", positionPanel, { passive: true });
@@ -359,25 +379,62 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
     border: 0;
     border-radius: 0;
     background: transparent;
-    overflow: visible;
+    overflow: clip;
     pointer-events: none;
   }
 
   [data-docs-site-menu] > .disclosure-panel:not([popover]) {
-    position: absolute;
-    z-index: 1;
-    inset-block-start: 100%;
+    position: fixed;
+    z-index: 2;
+    inset-block-start: 0;
     inset-inline: 0;
     inline-size: 100%;
-    block-size: max(0px, calc(100dvh - 100%));
+    block-size: 100dvh;
+  }
+
+  [data-docs-site-menu][open]:has(> .disclosure-panel:not([popover]))
+    > summary {
+    padding: 0;
+    background: var(--sf-reader-paper);
+    color: var(--sf-text);
+
+    /* Both the backdrop and the X activate the same native summary without JavaScript. */
+    &::before {
+      content: "";
+      position: fixed;
+      z-index: 1;
+      inset: 0;
+      block-size: 100dvh;
+      background: var(--sf-drawer-scrim);
+    }
+
+    :global(.close-menu) {
+      position: fixed;
+      inset-block-start: calc(6px + env(safe-area-inset-top));
+      inset-inline-end: max(8px, env(safe-area-inset-right));
+      z-index: 3;
+      align-items: center;
+      justify-content: center;
+      inline-size: 44px;
+      block-size: 44px;
+      border-radius: inherit;
+      background: inherit;
+      outline: inherit;
+      outline-offset: inherit;
+    }
+  }
+
+  /* The popover controls its own visibility, including the slide after details closes. */
+  [data-docs-site-menu]:has(> [popover])::details-content {
+    content-visibility: visible;
+  }
+
+  [data-docs-site-menu] > summary[inert] {
+    opacity: 0;
   }
 
   .docs-menu-scrim {
     display: none;
-  }
-
-  .disclosure-panel[popover] > .docs-menu-scrim {
-    display: block;
     position: absolute;
     inset: 0;
     inline-size: 100%;
@@ -385,19 +442,26 @@ const { align = "start", docsSiteMenu = false } = Astro.props;
     margin: 0;
     padding: 0;
     border: 0;
-    background: color-mix(in srgb, var(--sf-reader-paper) 81%, transparent);
+    background: var(--sf-drawer-scrim);
     pointer-events: auto;
   }
 
-  [data-docs-site-menu][open] > .disclosure-trigger:not(:hover, :active) {
-    background: var(--sf-surface);
-    color: var(--sf-link);
+  .disclosure-panel[popover] > .docs-menu-scrim {
+    display: block;
   }
 
-  @media (hover: none) {
-    [data-docs-site-menu][open] > .disclosure-trigger:not(:active) {
-      background: var(--sf-surface);
-      color: var(--sf-link);
+  @media (prefers-reduced-motion: no-preference) {
+    .docs-menu-scrim {
+      opacity: 0;
+      transition: opacity var(--sf-drawer-motion);
+    }
+
+    details[open] > .disclosure-panel > .docs-menu-scrim {
+      opacity: 1;
+
+      @starting-style {
+        opacity: 0;
+      }
     }
   }
 

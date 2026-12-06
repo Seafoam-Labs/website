@@ -161,16 +161,6 @@ import { Icon } from "@astrojs/starlight/components";
     :global(.page > .sidebar .sidebar-pane:not(:popover-open)) {
       display: none;
     }
-    /* Starlight's sidebar typography and mobile footer otherwise change at 50rem. */
-    :global(.sidebar-pane .top-level > li + li) {
-      margin-block-start: 0.75rem;
-    }
-    :global(.sidebar-pane .large) {
-      font-size: var(--sl-text-lg);
-    }
-    :global(.sidebar-pane .top-level a:not(.wiki-guide-sections a)) {
-      font-size: inherit;
-    }
     :global(.sidebar-pane .md\:sl-hidden) {
       /* The language selector renders only on multilingual sites. */
       display: contents;
@@ -182,7 +172,7 @@ import { Icon } from "@astrojs/starlight/components";
       inset: 0;
       z-index: var(--sl-z-index-navbar);
       pointer-events: none;
-      background: rgb(17 26 24 / 40%);
+      background: var(--sf-drawer-scrim);
       opacity: 0;
     }
     :global(.page > .sidebar:has(.sidebar-pane:popover-open))::before {
@@ -193,9 +183,6 @@ import { Icon } from "@astrojs/starlight/components";
       pointer-events: none;
     }
     @media (prefers-reduced-motion: no-preference) {
-      :global(.page > .sidebar) {
-        --sf-drawer-motion: 300ms cubic-bezier(0.4, 0, 0.2, 1);
-      }
       :global(.page > .sidebar .sidebar-pane[popover]) {
         translate: -100% 0;
         transition:

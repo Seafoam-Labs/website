@@ -1,0 +1,200 @@
+---
+const storageKey = "seafoam-docs-navigation-width";
+---
+
+<div
+  class="navigation-divider"
+  data-storage-key={storageKey}
+  role="separator"
+  tabindex="0"
+  aria-label="Navigation width"
+  aria-description="Use the left and right arrow keys to resize. Home and End select the minimum and maximum widths."
+  aria-orientation="vertical"
+  aria-controls="starlight__sidebar"
+  hidden
+></div>
+
+{/* Apply the saved width before the browser lays out the tree and article. */}
+<script is:inline define:vars={{ storageKey }}>
+  try {
+    const width = Number(localStorage.getItem(storageKey));
+    if (Number.isFinite(width) && width > 0)
+      document.documentElement.style.setProperty(
+        "--sf-docs-nav-width",
+        width + "px",
+      );
+  } catch {
+    // The default remains usable when the browser blocks storage.
+  }
+</script>
+
+<script>
+  const divider = document.querySelector<HTMLElement>(".navigation-divider");
+  const pane = document.getElementById("starlight__sidebar");
+  const key = divider?.dataset.storageKey;
+  if (divider && pane && key) {
+    const desktop = matchMedia("screen and (width >= 62rem)");
+    const root = document.documentElement;
+    const property = "--sf-docs-nav-width";
+    let drag:
+      { id: number; x: number; width: number; previous: string } | undefined;
+
+    const sync = () => {
+      if (!desktop.matches) return;
+      const style = getComputedStyle(pane);
+      const width = Math.round(pane.getBoundingClientRect().width);
+      divider.ariaValueMin = String(
+        Math.round(parseFloat(style.minInlineSize)),
+      );
+      divider.ariaValueMax = String(
+        Math.round(parseFloat(style.maxInlineSize)),
+      );
+      divider.ariaValueNow = String(width);
+      divider.ariaValueText = width + " pixels";
+    };
+    const setWidth = (width: number) => {
+      const bounded = Math.max(
+        Number(divider.ariaValueMin),
+        Math.min(Number(divider.ariaValueMax), Math.round(width)),
+      );
+      root.style.setProperty(property, bounded + "px");
+      sync();
+    };
+    const save = () => {
+      try {
+        localStorage.setItem(key, String(divider.ariaValueNow));
+      } catch {
+        // The current page keeps the chosen width.
+      }
+    };
+
+    divider.hidden = false;
+    sync();
+    new ResizeObserver(sync).observe(pane);
+    window.addEventListener("resize", sync);
+
+    divider.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      // The moving pane can put a draggable guide link under the original press.
+      event.preventDefault();
+      divider.focus({ preventScroll: true });
+      divider.setAttribute("data-pointer-focus", "");
+      divider.setPointerCapture(event.pointerId);
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        width: pane.getBoundingClientRect().width,
+        previous: root.style.getPropertyValue(property),
+      };
+      divider.setAttribute("data-dragging", "");
+    });
+    const resizeFromPointer = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const distance = event.clientX - drag.x;
+      if (distance !== 0) setWidth(drag.width + distance);
+      else {
+        root.style.setProperty(property, drag.previous);
+        sync();
+      }
+    };
+    divider.addEventListener("pointermove", resizeFromPointer);
+    divider.addEventListener("pointerup", (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      resizeFromPointer(event);
+      if (event.clientX !== drag.x) save();
+      divider.removeAttribute("data-dragging");
+      drag = undefined;
+    });
+    const cancelDrag = () => {
+      if (!drag) return;
+      root.style.setProperty(property, drag.previous);
+      drag = undefined;
+      divider.removeAttribute("data-dragging");
+      sync();
+    };
+    divider.addEventListener("pointercancel", cancelDrag);
+    divider.addEventListener("lostpointercapture", cancelDrag);
+    divider.addEventListener("blur", () => {
+      divider.removeAttribute("data-pointer-focus");
+    });
+    divider.addEventListener("keydown", (event) => {
+      divider.removeAttribute("data-pointer-focus");
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const width = Number(divider.ariaValueNow);
+      switch (event.key) {
+        case "ArrowLeft":
+          setWidth(width - 16);
+          break;
+        case "ArrowRight":
+          setWidth(width + 16);
+          break;
+        case "Home":
+          setWidth(Number(divider.ariaValueMin));
+          break;
+        case "End":
+          setWidth(Number(divider.ariaValueMax));
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+      save();
+    });
+    desktop.addEventListener("change", () => {
+      if (desktop.matches) sync();
+      else {
+        cancelDrag();
+        if (document.activeElement === divider)
+          document
+            .querySelector<HTMLElement>(".reader-breadcrumbs")
+            ?.focus({ preventScroll: true });
+      }
+    });
+  }
+</script>
+
+<style>
+  .navigation-divider {
+    display: none;
+  }
+  @media screen and (width >= 62rem) {
+    .navigation-divider:not([hidden]) {
+      display: block;
+      position: fixed;
+      z-index: calc(var(--sl-z-index-menu) + 1);
+      inset-block: var(--sl-nav-height) 0;
+      /* Starlight's 1px outer border sits immediately after the scrollbar. */
+      inset-inline-start: calc(var(--sl-sidebar-width) - 1px);
+      inline-size: 5px;
+      cursor: col-resize;
+      touch-action: none;
+      user-select: none;
+    }
+    @media (pointer: coarse) {
+      .navigation-divider:not([hidden]) {
+        inline-size: min(24px, var(--sl-content-pad-x));
+      }
+    }
+    @media (hover: hover) {
+      .navigation-divider:hover {
+        border-inline-start: 5px solid var(--sf-boundary);
+      }
+    }
+    .navigation-divider[data-dragging] {
+      border-inline-start: 5px solid var(--sf-boundary);
+    }
+    .navigation-divider:focus-visible {
+      outline: none;
+    }
+    .navigation-divider:focus-visible:not([data-pointer-focus]) {
+      border-inline-start: 5px solid var(--sf-focus);
+    }
+    @media (forced-colors: active) {
+      .navigation-divider {
+        --sf-boundary: CanvasText;
+        --sf-focus: Highlight;
+        forced-color-adjust: none;
+      }
+    }
+  }
+</style>

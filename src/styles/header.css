@@ -159,7 +159,7 @@
   display: none;
 }
 
-.site-menu :global(svg) {
+.site-menu :global(:where(summary, button, .menu-link) svg) {
   inline-size: 20px;
   block-size: 20px;
 }
@@ -421,23 +421,10 @@
     }
   }
   .desktop-site-return {
+    --docs-return-padding: clamp(0.5rem, calc(8cqi - 4.5rem), 1rem);
     display: flex;
     flex: none;
-    position: relative;
     min-block-size: var(--docs-tool-target);
-  }
-  .desktop-site-return :global(.sf-action) {
-    min-block-size: 0;
-    padding-block: 0.5rem;
-    padding-inline: clamp(0.5rem, calc(8cqi - 4.5rem), 1rem);
-    border-radius: 999px;
-    font-size: 1rem;
-  }
-  /* The link also responds in the space above and below its visible outline. */
-  .desktop-site-return :global(.sf-action)::after {
-    content: "";
-    position: absolute;
-    inset: 0;
   }
   .site-header .header-search,
   .site-header[data-search-open] .header-search {

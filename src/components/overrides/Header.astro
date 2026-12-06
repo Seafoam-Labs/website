@@ -218,6 +218,8 @@ const currentPath = Astro.url.pathname.endsWith("/")
     };
 
     sidebar?.addEventListener("beforetoggle", (event) => {
+      // Starlight makes the article inert. Release the masthead as soon as Search or a dismissal closes the drawer.
+      frame.inert = readerViewport.matches && event.newState === "open";
       if (event.newState !== "open") return;
       mobileDrawerOpen = true;
       for (
@@ -592,6 +594,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
         // Firefox may omit the closing toggle when Starlight removes the
         // popover attribute. End the mobile focus trap as the sidebar becomes permanent.
         if (sidebar.matches(":popover-open")) sidebar.hidePopover();
+        frame.inert = false;
         for (const element of document.querySelectorAll<HTMLElement>(
           ".main-frame, .sl-skip-link",
         ))

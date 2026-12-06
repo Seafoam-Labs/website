@@ -7,10 +7,6 @@ interface Props {
 }
 const { title, originalLink } = Astro.props;
 const { toc } = Astro.locals.starlightRoute;
-// Starlight can place real subsections under its generated title entry.
-const sections = toc?.items.flatMap((item) =>
-  item.slug === "_top" ? item.children : [item],
-);
 ---
 
 <noscript>
@@ -29,6 +25,4 @@ const sections = toc?.items.flatMap((item) =>
     {title}
   </a>
 )}
-{sections && sections.length > 0 && (
-  <ReaderOutlineList items={sections} label={`Sections in ${title}`} />
-)}
+{toc && <ReaderOutlineList items={toc.items} label={`Sections in ${title}`} />}

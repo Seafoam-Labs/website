@@ -5,7 +5,8 @@ and commands are documented in [README.md](README.md).
 
 ## Appearance preferences
 
-The footer's **Appearance** menu contains **Theme**, with **Use device theme**
+The **Appearance** footer menu and the compact Docs drawer's **Theme** view offer
+**Use device theme**
 (`auto`), **Dark theme**, and **Light theme**. Device theme follows system changes
 while the page is open, with light as the fallback.
 Without JavaScript, the site uses Classic and the device theme.
@@ -23,7 +24,7 @@ this behavior.
 Selections are stored under `seafoam-appearance` and `seafoam-palette`.
 Unrecognized values fall back to the defaults; legacy `starlight-theme` values
 are ignored. If browser storage is unavailable, a changed preference still
-applies to the current page and the footer reports that it could not be saved.
+applies to the current page and the active control reports that it could not be saved.
 The empty status region remains exposed before an update, with polite, atomic
 feedback that does not take focus.
 
@@ -32,10 +33,10 @@ values to both the provider and controls.
 [ThemeProvider.astro](src/components/overrides/ThemeProvider.astro) restores
 preferences before first paint and owns state updates, persistence, and system
 theme changes. [SitePreferences.astro](src/components/SitePreferences.astro)
-renders one disclosure with a visibly labeled theme fieldset and, when enabled,
-a palette fieldset, and handles its positioning, dismissal, and focus behavior.
-A native popover places the panel above Starlight's fixed header and isolated
-content pane. The default Starlight selector remains suppressed.
+shares the native radio groups between the drawer and the footer. Each form owns
+its own groups, so arrow keys stay in the visible view. Both reflect the same
+selection when the viewport changes. The footer disclosure uses a native
+popover above Starlight's fixed header and isolated content pane. The default Starlight selector remains suppressed.
 
 The root's `data-appearance` stores the choice (`auto`, `light`, or `dark`);
 `data-theme` stores only the resolved `light` or `dark` value for Starlight.
@@ -170,8 +171,9 @@ for an icon. The browser owns expanded/collapsed semantics and Enter/Space
 activation; do not add redundant roles or `aria-expanded` to the summary.
 The Site menu and main-site Projects triggers use the palette's action fill and contrasting text on hover,
 matching the header's icon controls, with no underline. The same fill marks the
-open state on the main site. In compact Docs, the open X uses the link color
-on the surface. Both retain the shared keyboard focus outline.
+open state on the main site. In compact Docs, the drawer’s X uses the shared
+icon control with the text color over the guide tree’s paper. It retains the
+hover, press and keyboard focus treatments of the guide tree’s close button.
 
 Use `align="start"` (the default) for Projects and `align="end"` for Site menu.
 Mark their containing navigation row with `data-navigation-header`. For floating menus, the popup
@@ -195,8 +197,10 @@ height with 8px vertical gutters and inner padding. Text and link targets retain
 their size. If this covers the focused trigger, focus moves to the first link;
 Escape still closes the popup and returns focus to its trigger.
 
-Opening preserves trigger focus. Escape closes and returns focus to the trigger;
-outside pointer presses and focus departure close without redirecting focus.
+Opening a dropdown preserves trigger focus. The full-height Docs site drawer
+focuses Theme first. Tab continues to Close and the navigation links. Escape
+closes the menu and returns focus to its trigger. Outside pointer presses and
+focus departure dismiss dropdowns without redirecting focus.
 The component emits a bubbling `navigation-disclosure-toggle` event with
 `detail.open` before placing the popup, so the owning Header can first reveal
 its floating capsule. The Header coordinates other disclosures and Search; it
@@ -252,15 +256,31 @@ retain the configured labels, icons, destinations, normal tab behavior, and
 internal destination receives `aria-current="page"`, accepting either
 trailing-slash form.
 
-Below 62rem, the Docs hamburger opens a square-edged drawer against the right
-edge, from the bottom of the masthead to the bottom of the visible viewport.
-It fills the width below 24rem. At larger compact widths it uses the smaller
-of 18rem and 85vi. An outside tap on the dimmed article, Escape or the
-masthead X dismisses it and returns focus to the trigger. The breadcrumb opens
-the separate guide tree on the left.
+Below 62rem, the Docs hamburger opens a drawer from the right edge over the
+full height of the visible viewport. It fills the width below 24rem and uses
+the smaller of 18rem and 85vi at larger compact widths. Its paper, current
+row, hover fill and scrim match the guide tree opened by the breadcrumb.
+Both drawers slide over 300ms as the exposed masthead and article dim.
+Readers who prefer reduced motion see the change immediately. A Theme button
+sits immediately before the X at the top of the drawer. The X stays in place
+above a full-width divider in both views. Below it, the navigation moves 24px
+left as Theme enters from 24px to the right. Both movements take 250ms with
+`cubic-bezier(0.2, 0.1, 0.12, 1.07)`. The outgoing view fades over 90ms and
+blurs to 2px over 70ms. After 30ms the incoming view fades in and sharpens
+over 120ms. Back and the centered Theme heading appear above the settings.
+Back reverses the motion and restores focus to Theme at the same navigation
+scroll position. Go to Seafoam Labs belongs to the main menu. With reduced
+motion the views switch immediately. The X, Escape and a tap on the scrim
+dismiss either view and return focus to the hamburger.
 
-Home and the six projects have 18px leading icons. The return link has a
-trailing external-link arrow aligned beside its text. The 52px targets keep
+The exposed masthead, breadcrumb and article form one dismissal area for
+either drawer. A click or tap anywhere in that area closes the open drawer.
+Following an underlying link, opening Search or switching drawers takes a
+second activation. Both backdrops support native dismissal without JavaScript.
+
+Home and the six projects have 18px leading icons. The footer centers the
+desktop masthead’s outlined **Go to Seafoam Labs** link and its external-link
+arrow. The 52px Home and project targets keep
 12px between projects. Their fills are inset 3px vertically, with a 2px focus
 outline offset 3px from the fill. Spare height sits above the footer divider.
 On short screens, the footer scrolls with the links in one column.
@@ -272,7 +292,7 @@ the wider standalone Projects menu retains its descriptions. Both placements
 identify the current overview. Escape closes the containing Site menu and
 returns focus to its trigger.
 
-The 20px hamburger and its accessible name, Open menu, become an X and Close menu
+The main site’s 20px hamburger and its accessible name, Open menu, become an X and Close menu
 when the native disclosure opens. CSS follows the `open` attribute, so both the
 icon and name also change without JavaScript. The shared trigger supplies the
 44px target, circular open fill, and focus outline.
@@ -438,6 +458,14 @@ with 0.5rem between links, a 1.3125rem Projects chevron and targets of at least 
 The documentation reader has a permanent guide tree and a right-hand **On this page** on articles
 with headings. Both sidebars scroll independently below the masthead. The measured
 `--sl-nav-height` keeps focused content and linked sections clear of the header.
+The guide tree’s resize target runs flush with the article side of its native scrollbar.
+Hovering or dragging reveals a neutral 5px strip for the full height of the pane.
+Keyboard focus reveals the strip in the focus color. Left and Right adjust the width,
+and Home and End select its limits.
+The default rail is 14–16rem and is capped at 24% of the viewport at enlarged text sizes.
+The guide tree ranges from the smaller of 12rem or 20% of the viewport to the smaller of
+32rem or 36%. Its width preference is local to the browser. Resizing the guide tree gives
+space to or takes space from the article while the right-hand index keeps its width.
 Without JavaScript, a grid reserves the actual header height and provides an article
 scroll area below it. The native Projects disclosure scrolls within the available space.
 
@@ -568,8 +596,16 @@ The shared site footer uses the approved Seafoam Shore v2 artwork: daylight in
 light mode and twilight in dark mode, for both Classic and Sea Glass. Links,
 the appearance control, copyright, and separate CDN77 sponsorship and JetBrains
 support credits are real content above the illustration. The original shellheart
-identifies the brand. Pages with Starlight's documentation sidebar retain the
-compact documentation footer. Starlight's metadata and pagination remain on all pages.
+identifies the brand. Pages with Starlight's documentation sidebar place their
+Docs footer inside the article gutters, below the article metadata and pagination.
+
+The Docs footer links the masthead mascot and **Seafoam Labs Docs** namemark to
+Welcome. GitHub, Patreon and Fluxer center beneath the combined brand. Projects
+and Explore stay expanded. Below 16rem of usable footer width the link groups
+stack. From 16rem they share a row beneath the brand, and from 36rem all three
+groups share a row. The social glyphs scale with that space, while each link
+keeps a target of at least 44 × 44 CSS pixels. The namemark and group headings
+use Space Grotesk 600. Links, copyright and preferences use DM Sans.
 
 [SiteFooter.astro](src/components/SiteFooter.astro) owns the shared footer.
 The [PageFrame override](src/components/overrides/PageFrame.astro) places it
@@ -595,8 +631,11 @@ natural height so longer descriptions move the remaining footer content down.
 A final utility row places copyright beside a visibly labeled Appearance control,
 separated from the credits by one horizontal rule. The navigation and credits
 stack on narrow screens, and the utility row wraps without clipping its controls.
-The shared footer enables the labeled appearance trigger; documentation keeps
-the compact icon trigger and the same preference menu behavior.
+The shared footer always labels its Appearance trigger. In Docs, copyright
+follows a second divider below the taller link group. At 62rem and above,
+the outlined Appearance disclosure sits beside the copyright. Below 62rem the
+theme controls live in the hamburger drawer. Crossing this breakpoint closes
+the previous view and retains the selected scheme and palette.
 
 The panoramic artwork is used at every viewport width. It scales from 1080px to
 its native 2172px width, preserving its aspect ratio. Narrower screens clip the

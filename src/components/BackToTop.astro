@@ -1,9 +1,9 @@
 ---
-import { Icon } from "@astrojs/starlight/components";
+import BackToTopIcon from "../assets/icons/back-to-top.svg";
 ---
 
 <button class="back-to-top sf-icon-control" type="button" hidden inert>
-  <Icon name="up-arrow" />
+  <BackToTopIcon aria-hidden="true" focusable="false" />
   <span class="sr-only min-[62rem]:not-sr-only">Back to top</span>
 </button>
 
@@ -88,11 +88,6 @@ import { Icon } from "@astrojs/starlight/components";
     }
   }
 
-  /* The arrow path occupies only the middle half of Starlight's icon. */
-  .back-to-top :global(svg) {
-    scale: 1.5;
-  }
-
   .back-to-top[inert] {
     opacity: 0;
     pointer-events: none;
@@ -157,6 +152,7 @@ import { Icon } from "@astrojs/starlight/components";
     .back-to-top :global(svg) {
       inline-size: 1.5rem;
       block-size: 1.5rem;
+      translate: 0 -2px;
     }
 
     :global(.right-sidebar:has(> .back-to-top:not([hidden]))) {

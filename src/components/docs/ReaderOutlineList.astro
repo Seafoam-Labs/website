@@ -5,16 +5,20 @@ interface Props {
   items: NonNullable<StarlightRouteData["toc"]>["items"];
   label?: string;
 }
+const { items, label } = Astro.props;
+// Starlight can place real subsections under its generated article-title entry.
+const sections = items.flatMap((item) =>
+  item.slug === "_top" ? item.children : [item],
+);
 ---
 
-<ul
-  class={Astro.props.label ? "wiki-guide-sections" : undefined}
-  aria-label={Astro.props.label}
->
-  {Astro.props.items.map((item) => (
-    <li>
-      <a href={`#${item.slug}`}>{item.text}</a>
-      {item.children.length > 0 && <Astro.self items={item.children} />}
-    </li>
-  ))}
-</ul>
+{sections.length > 0 && (
+  <ul class={label ? "wiki-guide-sections" : undefined} aria-label={label}>
+    {sections.map((item) => (
+      <li>
+        <a href={`#${item.slug}`}>{item.text}</a>
+        {item.children.length > 0 && <Astro.self items={item.children} />}
+      </li>
+    ))}
+  </ul>
+)}

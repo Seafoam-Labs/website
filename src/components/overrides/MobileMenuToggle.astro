@@ -1,3 +1,7 @@
+---
+import NavigationWidth from "../docs/NavigationWidth.astro";
+---
+
 <button
   type="button"
   class="drawer-dismiss-area"
@@ -6,6 +10,7 @@
   aria-label="Dismiss Docs navigation"
   tabindex="-1"
 />
+<NavigationWidth />
 
 <style>
   .drawer-dismiss-area {
@@ -17,7 +22,7 @@
       display: block;
       position: fixed;
       inset: 0;
-      z-index: calc(var(--sl-z-index-navbar) - 1);
+      z-index: calc(var(--sl-z-index-navbar) + 1);
       width: 100%;
       height: 100%;
       padding: 0;

@@ -254,6 +254,7 @@ export default defineConfig({
         MobileMenuToggle: "./src/components/overrides/MobileMenuToggle.astro",
         MobileMenuFooter: "@astrojs/starlight/components/LanguageSelect.astro",
         Sidebar: "./src/components/overrides/Sidebar.astro",
+        TableOfContents: "./src/components/overrides/TableOfContents.astro",
         MarkdownContent: "./src/components/overrides/MarkdownContent.astro",
         PageTitle: "./src/components/overrides/PageTitle.astro",
         PageFrame: "./src/components/overrides/PageFrame.astro",

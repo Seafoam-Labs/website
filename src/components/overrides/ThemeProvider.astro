@@ -3,7 +3,7 @@ import { featureFlags } from "../../config/features";
 import { appearanceOptions, paletteOptions } from "../../data/appearance";
 ---
 
-{/* Apply saved preferences before first paint. The footer only handles the controls and disclosures. */}
+{/* Apply saved preferences before first paint. SitePreferences renders the controls. */}
 <script
   is:inline
   define:vars={{
@@ -70,6 +70,13 @@ import { appearanceOptions, paletteOptions } from "../../data/appearance";
         storageKey = "seafoam-palette";
       } else {
         return;
+      }
+
+      // The Docs drawer and desktop footer have independent native radio groups.
+      for (const radio of document.querySelectorAll(
+        `site-preferences input[name="${input.name}"][value="${input.value}"]`,
+      )) {
+        radio.checked = true;
       }
 
       let message = "";
