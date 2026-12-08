@@ -204,7 +204,7 @@ const { location = "site-footer" } = Astro.props;
           if (compact.matches) {
             if (this.contains(document.activeElement)) {
               document
-                .querySelector<HTMLElement>("[data-docs-site-menu] > summary")
+                .querySelector<HTMLElement>(".docs-menu-trigger")
                 ?.focus({ preventScroll: true });
             }
             closeDisclosure();

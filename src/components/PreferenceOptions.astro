@@ -12,7 +12,7 @@ const { drawer = false } = Astro.props;
 {/* Each form owns its radio groups when both Docs layouts are present. */}
 <form class:list={{ "drawer-options": drawer }}>
   <fieldset>
-    <legend>{drawer ? "Scheme" : "Theme"}</legend>
+    <legend>Scheme</legend>
     {appearanceOptions.map(({ value, label }) => (
       <label>
         <input
@@ -26,6 +26,7 @@ const { drawer = false } = Astro.props;
     ))}
   </fieldset>
   {featureFlags.enableCustomPalettes && (
+    <div style={"min-height:15px;"}/>
     <fieldset>
       <legend>Color palette</legend>
       {paletteOptions.map(({ value, label }) => (

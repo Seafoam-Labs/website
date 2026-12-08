@@ -5,7 +5,7 @@
   padding: calc(0.25rem + var(--sf-header-safe-top))
     max(16px, env(safe-area-inset-right)) 0.25rem
     max(16px, env(safe-area-inset-left));
-  background: var(--sf-reader-paper, var(--sf-surface));
+  background: var(--sf-canvas);
   pointer-events: auto;
 }
 
@@ -27,7 +27,6 @@
   margin-inline: auto;
   padding: 8px;
   border-radius: 999px;
-  background: var(--sf-reader-paper, var(--sf-surface));
   color: var(--sf-text);
   pointer-events: auto;
 }
@@ -164,25 +163,6 @@
   block-size: 20px;
 }
 
-/* Let the current section use a second line when enlarged labels need the width. */
-:global(mobile-starlight-toc summary) {
-  flex-wrap: wrap;
-  align-content: center;
-  row-gap: 0;
-  padding: 0 min(1rem, 16px);
-}
-
-:global(mobile-starlight-toc .toggle) {
-  max-inline-size: 100%;
-  padding-block: min(0.5rem, 8px);
-}
-
-:global(mobile-starlight-toc .display-current) {
-  flex: 1 1 8em;
-  line-height: 1.25;
-}
-
-/* The outline clamps the interpolated length at the device's safe area. */
 @property --sf-mobile-header-offset {
   syntax: "<length>";
   inherits: true;
@@ -217,13 +197,6 @@
 }
 
 @media screen and (height > 32rem) {
-  /* WebKit resolves rem in root scroll padding against the initial font size.
-     Use em here for Starlight's 3rem outline and 1.5rem reading gap. */
-  :global(:root[data-scroll-header="compact"][data-has-toc]) {
-    scroll-padding-top: calc(var(--sl-nav-height) + 4.5em);
-  }
-
-  /* The header and tablet outline live in sibling branches. */
   :global(
     :root[data-scroll-header="compact"]
       .page:has(> .header[data-header-attached])
@@ -247,16 +220,6 @@
     transform: translateY(var(--sf-mobile-header-offset));
   }
 
-  :global(:root[data-scroll-header="compact"] mobile-starlight-toc nav) {
-    /* Starlight places the outline's top border one pixel above its summary. */
-    transform: translateY(
-      max(
-        var(--sf-mobile-header-offset),
-        calc(env(safe-area-inset-top, 0px) - var(--sl-nav-height) + 1px)
-      )
-    );
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     :global(
       :root[data-scroll-header="compact"]
@@ -267,11 +230,6 @@
 
     :global(:root[data-scroll-header="compact"] .page > .header) {
       transition: transform var(--sf-mobile-header-duration, 150ms) ease-out;
-    }
-
-    :global(:root[data-scroll-header="compact"] mobile-starlight-toc nav) {
-      transition: --sf-mobile-header-offset
-        var(--sf-mobile-header-duration, 150ms) ease-out;
     }
   }
 }
@@ -555,14 +513,6 @@
 
   :global(.page > .main-frame) {
     padding-top: 0;
-  }
-
-  :global(mobile-starlight-toc nav) {
-    position: static;
-  }
-
-  :global(mobile-starlight-toc .dropdown) {
-    max-height: none;
   }
 
   :global(.page > .sidebar .sidebar-pane) {

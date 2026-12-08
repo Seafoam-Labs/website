@@ -6,6 +6,7 @@ import SiteTitle from "virtual:starlight/components/SiteTitle";
 import SocialIcons from "virtual:starlight/components/SocialIcons";
 import MainSiteLink from "../navigation/MainSiteLink.astro";
 import ProjectsMenu from "../navigation/ProjectsMenu.astro";
+import DocsSiteMenu from "../navigation/DocsSiteMenu.astro";
 import SiteMenu from "../navigation/SiteMenu.astro";
 import WikiReaderNavigation from "../docs/WikiReaderNavigation.astro";
 import {
@@ -98,7 +99,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
       )}
     </div>
     <div class="site-menu site-menu--trailing">
-      <SiteMenu />
+      {hasSidebar ? <DocsSiteMenu /> : <SiteMenu />}
     </div>
     {config.isMultilingual && <LanguageSelect />}
   </nav>
@@ -119,7 +120,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     const page = frame?.parentElement;
     const siteTriggers = [
       ...header.querySelectorAll<HTMLElement>(
-        ".site-menu > .navigation-disclosure > summary",
+        ".site-menu > .navigation-disclosure > summary, .docs-menu-trigger",
       ),
     ];
     const logoLink = header.querySelector<HTMLAnchorElement>(".site-title");
@@ -129,6 +130,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     const projectsTrigger = projectsDisclosure?.querySelector("summary");
     if (!frame || !page || siteTriggers.length === 0 || !logoLink) continue;
 
+    const siteMenu = header.querySelector<HTMLDialogElement>("#docs-site-menu");
     const disclosures = header.querySelectorAll<HTMLDetailsElement>(
       ".navigation-disclosure",
     );
@@ -147,10 +149,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
     );
     let mobileDrawerOpen = false;
     let sectionDestination: { heading: HTMLElement; hash: string } | undefined;
-    const outline = document.querySelector<HTMLDetailsElement>(
-      "mobile-starlight-toc details",
-    );
-    const outlineSummary = outline?.querySelector("summary");
     const headerContent = header.closest<HTMLElement>(".header-content");
     const root = document.documentElement;
     const autoHideViewport = window.matchMedia("screen and (height > 32rem)");
@@ -158,15 +156,16 @@ const currentPath = Astro.url.pathname.endsWith("/")
     const compactViewport = window.matchMedia("(width < 72rem)");
     let autoHideEnabled = false;
     let headerHeight = frame.getBoundingClientRect().height;
-    let safeAreaTop = 0;
     let controlBounds: DOMRect | undefined;
-    let outlineBounds: DOMRect | undefined;
     let scrollState = createHeaderScrollState(window.scrollY);
     const activePointers = new Set<number>();
     let pendingUpdate = 0;
     let needsMeasurement = false;
 
-    const closeDisclosures = (except?: HTMLDetailsElement) => {
+    const closeDisclosures = (
+      except?: HTMLDetailsElement | HTMLDialogElement,
+    ) => {
+      if (siteMenu?.open && siteMenu !== except) siteMenu.close();
       for (const disclosure of disclosures) {
         if (disclosure !== except) disclosure.open = false;
       }
@@ -181,16 +180,21 @@ const currentPath = Astro.url.pathname.endsWith("/")
         closeDisclosures();
     });
 
-    header.addEventListener("navigation-disclosure-toggle", (event) => {
-      const disclosure = event.target;
-      if (!(disclosure instanceof HTMLDetailsElement)) return;
+    const handleMenuToggle = (
+      disclosure: HTMLDetailsElement | HTMLDialogElement,
+    ) => {
       if (disclosure.open) {
         closeDisclosures(disclosure);
         search?.dispatchEvent(new Event("site-search-dismiss"));
         if (sidebar?.matches(":popover-open")) sidebar.hidePopover();
       }
       updateScrollState(true, disclosure.open);
+    };
+    header.addEventListener("navigation-disclosure-toggle", (event) => {
+      if (event.target instanceof HTMLDetailsElement)
+        handleMenuToggle(event.target);
     });
+    siteMenu?.addEventListener("toggle", () => handleMenuToggle(siteMenu));
 
     header.addEventListener("site-search-open", () => {
       header.setAttribute("data-search-open", "");
@@ -282,6 +286,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
             });
           } else if (
             !header.hasAttribute("data-search-open") &&
+            !siteMenu?.open &&
             ![...disclosures].some((item) => item.open)
           ) {
             breadcrumb?.focus({ preventScroll: true });
@@ -290,10 +295,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
         }
       }
     });
-    outline?.addEventListener("toggle", () => {
-      updateScrollState(true, outline.open && compactViewport.matches);
-    });
-
     const focusDesktopCounterpart = (focused: Element | null) => {
       const destination = focused?.closest("a")?.href;
       const counterpart = [
@@ -304,7 +305,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
       (counterpart ?? logoLink).focus();
     };
 
-    const focusSiteMenu = (options?: FocusOptions) => {
+    const focusSiteMenu = (options: FocusOptions = { preventScroll: true }) => {
       siteTriggers.find((trigger) => trigger.checkVisibility())?.focus(options);
     };
 
@@ -315,6 +316,13 @@ const currentPath = Astro.url.pathname.endsWith("/")
       if (!(focused instanceof HTMLElement) || focused.checkVisibility())
         return;
 
+      // CSS may blur the compact link while its modal still blocks the desktop target.
+      if (
+        siteMenu?.open &&
+        siteMenu.contains(focused) &&
+        !readerViewport.matches
+      )
+        siteMenu.close();
       if (
         focused.closest("[data-menu-project]") &&
         projectsTrigger?.checkVisibility()
@@ -359,13 +367,11 @@ const currentPath = Astro.url.pathname.endsWith("/")
         focused instanceof HTMLElement &&
         focused !== document.body &&
         focused !== root &&
-        !headerFocused &&
-        !outline?.contains(focused);
+        !headerFocused;
       const interactionActive =
         (headerFocused &&
           (!compactViewport.matches || focused?.matches(":focus-visible"))) ||
         activePointers.size > 0 ||
-        (outline?.open && compactViewport.matches) ||
         header.hasAttribute("data-search-open") ||
         [...disclosures].some((disclosure) => disclosure.open);
 
@@ -385,17 +391,10 @@ const currentPath = Astro.url.pathname.endsWith("/")
         autoHideEnabled && !reveal && externalFocus
           ? focused.getBoundingClientRect()
           : null;
-      // Check the proposed position. The mobile outline stops at the safe-area inset.
       const focusOverlaps =
         focusBounds !== null &&
-        ((controlBounds !== undefined &&
-          overlapsHeader(focusBounds, controlBounds, attachedOffset)) ||
-          (outlineBounds !== undefined &&
-            overlapsHeader(
-              focusBounds,
-              outlineBounds,
-              Math.min(attachedOffset, headerHeight - safeAreaTop),
-            )));
+        controlBounds !== undefined &&
+        overlapsHeader(focusBounds, controlBounds, attachedOffset);
       if (focusOverlaps) {
         scrollState = updateHeaderScrollState(scrollState, {
           ...scrollInput,
@@ -435,6 +434,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
       if (navigationLayout !== nextLayout) {
         const focused = document.activeElement;
         const focusedMenu = focused?.closest(".site-menu");
+        if (nextLayout === "desktop" && siteMenu?.open) siteMenu.close();
         for (const disclosure of disclosures) {
           if (!disclosure.querySelector("summary")?.checkVisibility())
             disclosure.open = false;
@@ -469,10 +469,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
       autoHideEnabled = nextAutoHideEnabled;
       if (headerContent) {
         const contentStyle = getComputedStyle(headerContent);
-        safeAreaTop =
-          Number.parseFloat(
-            contentStyle.getPropertyValue("--sf-header-safe-top"),
-          ) || 0;
         // Test the capsule at its shown position, even while it moves.
         const bounds = header.getBoundingClientRect();
         controlBounds = new DOMRect(
@@ -481,18 +477,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
           bounds.width,
           bounds.height,
         );
-        outlineBounds = undefined;
-        if (compactViewport.matches) {
-          const summary = outlineSummary?.getBoundingClientRect();
-          if (summary?.height) {
-            outlineBounds = new DOMRect(
-              summary.left,
-              headerHeight,
-              summary.width,
-              summary.height,
-            );
-          }
-        }
       }
       if (autoHideEnabled)
         root.dataset.scrollHeader = compactViewport.matches
@@ -528,7 +512,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
       if (
         !(target instanceof Node) ||
         !autoHideEnabled ||
-        !(header.contains(target) || outline?.contains(target))
+        !header.contains(target)
       )
         return;
       // Freeze the rendered position until the browser picks the release target.
@@ -575,8 +559,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
     // Apply measured spacing after resize delivery; it can change the frame's size.
     const headerResize = new ResizeObserver(() => scheduleUpdate(true));
     headerResize.observe(frame, { box: "border-box" });
-    if (outlineSummary)
-      headerResize.observe(outlineSummary, { box: "border-box" });
     window.addEventListener(
       "scroll",
       () => {

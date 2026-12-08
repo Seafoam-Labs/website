@@ -5,6 +5,8 @@ sidebar:
 description: Build PKGBUILD recipes into installable Arch Linux packages with shelly build, featuring static parsing, Landlock sandboxing, and no makepkg dependency.
 ---
 
+import ColumnOutput from "../../../../components/docs/ColumnOutput.astro";
+
 import {
   Steps,
   Tabs,
@@ -232,6 +234,8 @@ For the complete options list, see the [CLI Reference](/shelly-alpm/docs/cli-ref
 For power users, package maintainers, and curious developers, Shelly's build engine operates across several dedicated
 stages:
 
+<ColumnOutput labelledby="how-the-build-engine-works">
+
 ```text
 ┌─────────────────────────────────────────────────────────────┐
 │ 1. Static Parsing & Security Scans                          │
@@ -267,6 +271,8 @@ stages:
 │    • Assemble .pkg.tar.zst archive & optional GPG signing   │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+</ColumnOutput>
 
 ### 1. Safe Static Parsing
 

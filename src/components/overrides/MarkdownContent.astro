@@ -5,19 +5,20 @@ import { ELEMENT_NODE, parse, walkSync } from "ultrahtml";
 let article: string | undefined;
 if (Astro.locals.starlightRoute.hasSidebar) {
   article = await Astro.slots.render("default");
-  const targets: { end: number; tabIndex: number }[] = [];
+  const headingEnds: number[] = [];
   walkSync(parse(article), (node) => {
-    if (node.type !== ELEMENT_NODE || "tabindex" in node.attributes) return;
-    // Code scrolls with arrow keys. A native fragment sends focus to its heading.
-    if (node.name === "pre")
-      targets.push({ end: node.loc[0].end - 1, tabIndex: 0 });
-    else if (node.attributes.id && /^h[2-6]$/.test(node.name))
-      targets.push({ end: node.loc[0].end - 1, tabIndex: -1 });
+    if (
+      node.type === ELEMENT_NODE &&
+      /^h[2-6]$/.test(node.name) &&
+      node.attributes.id &&
+      !("tabindex" in node.attributes)
+    ) {
+      headingEnds.push(node.loc[0].end - 1);
+    }
   });
   // Insert from the end to preserve source offsets and all other rendered MDX.
-  for (const { end, tabIndex } of targets.reverse()) {
-    article =
-      article.slice(0, end) + ` tabindex="${tabIndex}"` + article.slice(end);
+  for (const end of headingEnds.reverse()) {
+    article = article.slice(0, end) + ' tabindex="-1"' + article.slice(end);
   }
 }
 ---

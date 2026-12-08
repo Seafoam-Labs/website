@@ -1,20 +1,17 @@
-// Run against pnpm run preview. Supply @playwright/test locally or via NODE_PATH.
+// Run against the production preview.
 // Set DRAWER_URL for another preview and DRAWER_BROWSER for Firefox or WebKit.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { env, platform } from "node:process";
 import test from "node:test";
+import { chromium, firefox, webkit, expect } from "@playwright/test";
 import sharp from "sharp";
 
-const { chromium, firefox, webkit, expect } = createRequire(import.meta.url)(
-  "@playwright/test",
-);
 const browserType = { chromium, firefox, webkit }[
   env.DRAWER_BROWSER ?? "chromium"
 ];
 const pearl = new URL(
   "/pearl/overview/",
-  env.DRAWER_URL ?? "http://localhost:4321",
+  env.DRAWER_URL ?? "http://127.0.0.1:4321",
 );
 const destinations = [
   "Home",
@@ -27,13 +24,52 @@ const destinations = [
   "Go to Seafoam Labs",
 ];
 
+for (const javaScriptEnabled of [false, true]) {
+  test(`the site menu keeps keyboard navigation off the covered page ${javaScriptEnabled ? "with" : "without"} scripting`, async (t) => {
+    const browser = await browserType.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 700 },
+      javaScriptEnabled,
+      reducedMotion: "reduce",
+    });
+    await page.goto(pearl.href);
+    const trigger = page.getByRole("button", {
+      name: "Open menu",
+      exact: true,
+    });
+    await trigger.press("Enter");
+    const drawer = page.locator(".docs-menu");
+    const last = drawer.getByRole("link", { name: "Go to Seafoam Labs" });
+    await last.focus();
+    await expect(last).toBeFocused();
+    for (const key of ["Tab", "Tab", "Shift+Tab", "Shift+Tab"]) {
+      await page.keyboard.press(key);
+      assert.ok(
+        await page.evaluate(
+          () =>
+            document.activeElement === document.body ||
+            Boolean(document.activeElement.closest("dialog[open]")),
+        ),
+        `covered control received focus after ${key}`,
+      );
+    }
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(trigger).toBeFocused();
+    const breadcrumb = page.locator(".reader-breadcrumbs");
+    await breadcrumb.press("Enter");
+    await expect(page.locator("#starlight__sidebar")).toBeVisible();
+  });
+}
+
 async function openDrawer(t, viewport) {
   const browser = await browserType.launch();
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
   await page.goto(pearl.href);
   await page.evaluate(() => document.fonts.ready);
-  const trigger = page.locator("[data-docs-site-menu] > summary");
+  const trigger = page.getByRole("button", { name: "Open menu", exact: true });
   await trigger.focus();
   await trigger.press("Enter");
   const drawer = page.locator(".docs-menu");
@@ -46,6 +82,45 @@ async function openDrawer(t, viewport) {
     drawer.getByRole("button", { name: "Close menu" }),
   ).toBeFocused();
   return { page, drawer, trigger };
+}
+
+if (browserType === chromium) {
+  test("the open drawer fits the visual viewport during pinch zoom", async (t) => {
+    const browser = await chromium.launch();
+    t.after(() => browser.close());
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: "reduce",
+    });
+    await page.goto(pearl.href);
+    await page.getByRole("button", { name: "Open menu", exact: true }).tap();
+    const dialog = page.getByRole("dialog", { name: "Site menu" });
+    const close = dialog.getByRole("button", { name: "Close menu" });
+    const cdp = await page.context().newCDPSession(page);
+    for (const scale of [2, 3, 1]) {
+      await cdp.send("Emulation.setPageScaleFactor", {
+        pageScaleFactor: scale,
+      });
+      await expect
+        .poll(() =>
+          dialog.evaluate((el) =>
+            Math.abs(el.getBoundingClientRect().width - visualViewport.width),
+          ),
+        )
+        .toBeLessThanOrEqual(1);
+      assert.ok(
+        await close.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          return (
+            box.left >= visualViewport.offsetLeft &&
+            box.right <= visualViewport.offsetLeft + visualViewport.width + 1
+          );
+        }),
+      );
+    }
+  });
 }
 
 function near(actual, expected) {
@@ -313,7 +388,9 @@ void test("the guide drawer and desktop masthead supply the site drawer's colors
     await guide.evaluate(background),
   );
   assert.equal(
-    await page.locator(".docs-menu-scrim").evaluate(background),
+    await page
+      .getByRole("dialog", { name: "Site menu" })
+      .evaluate(background, "::backdrop"),
     await page.locator(".page > .sidebar").evaluate(background, "::before"),
   );
   assert.equal(
@@ -344,6 +421,19 @@ void test("the guide drawer and desktop masthead supply the site drawer's colors
   await expect(drawer).toBeHidden();
   await expect(desktopButton).toBeFocused();
   assert.deepEqual(await desktopButton.evaluate(buttonStyle), compactStyle);
+
+  // Cross the breakpoint again with a link whose desktop destination is inside Projects.
+  await page.setViewportSize({ width: 991, height: 844 });
+  const hamburger = page.getByRole("button", {
+    name: "Open menu",
+    exact: true,
+  });
+  await expect(hamburger).toBeFocused();
+  await page.keyboard.press("Enter");
+  await drawer.getByRole("link", { name: "Devario", exact: true }).focus();
+  await page.setViewportSize({ width: 992, height: 844 });
+  await expect(drawer).toBeHidden();
+  await expect(page.locator(".docs-projects-menu summary")).toBeFocused();
 });
 
 void test("the drawer slides from the right as the scrim fades, reversing both on close", async (t) => {
@@ -360,12 +450,12 @@ void test("the drawer slides from the right as the scrim fades, reversing both o
   await drawer.evaluate((element) => {
     element.addEventListener("transitionrun", (event) => {
       if (event.propertyName !== "translate") return;
-      const scrim = element.parentElement.querySelector(".docs-menu-scrim");
       const slide = element
         .getAnimations()
         .find((a) => a.transitionProperty === "translate");
-      const fade = scrim
-        .getAnimations()
+      const fade = element
+        .closest("dialog")
+        .getAnimations({ subtree: true })
         .find((a) => a.transitionProperty === "opacity");
       if (!slide || !fade) return;
       const positions = slide.effect
@@ -381,7 +471,7 @@ void test("the drawer slides from the right as the scrim fades, reversing both o
       });
     });
   });
-  await page.locator("[data-docs-site-menu] > summary").click();
+  await page.getByRole("button", { name: "Open menu", exact: true }).click();
   await expect.poll(() => motions.length).toBe(1);
   assert.deepEqual(motions[0], {
     fromRight: true,
@@ -399,6 +489,44 @@ void test("the drawer slides from the right as the scrim fades, reversing both o
     opacities: [1, 0],
   });
   await expect(drawer).toBeHidden();
+});
+
+test("Enter cannot activate a project link after Escape starts the drawer exit", async (t) => {
+  const browser = await browserType.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "no-preference",
+  });
+  await page.goto(pearl.href);
+  const trigger = page.getByRole("button", { name: "Open menu", exact: true });
+  const dialog = page.locator("#docs-site-menu");
+  const drawer = dialog.locator(".docs-menu");
+  const project = drawer.getByRole("link", { name: "Devario", exact: true });
+  await trigger.press("Enter");
+  await expect(drawer).toBeVisible();
+  await drawer.evaluate((element) =>
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
+  );
+  await project.focus();
+  await expect(project).toBeFocused();
+  await page.keyboard.press("Escape");
+  assert.ok(
+    await dialog.evaluate((element) => element.open),
+    "exercise the animated exit",
+  );
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveJSProperty("open", false);
+  await expect(page).toHaveURL(pearl.href);
+  await expect(trigger).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(
+    drawer.getByRole("button", { name: "Theme", exact: true }),
+  ).toBeFocused();
+  await project.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new URL("/devario/overview/", pearl).href);
 });
 
 void test("Theme and navigation crossfade in both directions below the fixed toolbar", async (t) => {
@@ -560,7 +688,10 @@ for (const javaScriptEnabled of [true, false]) {
         .poll(() => page.evaluate(() => document.fonts.status))
         .toBe("loaded");
       const breadcrumb = page.locator(".reader-breadcrumbs");
-      const hamburger = page.locator("[data-docs-site-menu] > summary");
+      const hamburger = page.getByRole("button", {
+        name: "Open menu",
+        exact: true,
+      });
       const guide = page.locator("#starlight__sidebar");
       const site = page.locator(".docs-menu");
       const articleLink = page
@@ -625,7 +756,10 @@ for (const javaScriptEnabled of [true, false]) {
     });
     await page.goto(pearl.href);
     await page.evaluate(() => scrollTo(0, 24));
-    const trigger = page.locator("[data-docs-site-menu] > summary");
+    const trigger = page.getByRole("button", {
+      name: "Open menu",
+      exact: true,
+    });
     const before = await bounds(trigger);
     assert.ok(before.top < 0 && before.bottom > 0);
     const open = () =>

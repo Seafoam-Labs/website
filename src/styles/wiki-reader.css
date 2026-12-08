@@ -8,7 +8,7 @@
 
 @media screen {
   :root[data-has-sidebar] {
-    --sf-reader-paper: light-dark(white, var(--sf-canvas));
+    --sf-reader-paper: light-dark(var(--sf-canvas, white), var(--sf-canvas, black));
     --sf-reader-nav-hover: color-mix(
       in srgb,
       var(--sf-text) 6%,
@@ -187,9 +187,6 @@
     overflow-y: auto;
     scroll-padding-block-start: 8px;
   }
-  :root[data-has-sidebar] .right-sidebar > :has(mobile-starlight-toc) {
-    display: none;
-  }
   :root[data-has-sidebar] .right-sidebar-panel {
     display: block;
   }
@@ -327,9 +324,6 @@
       }
     }
   }
-  :root[data-has-sidebar] mobile-starlight-toc {
-    display: none;
-  }
   :root[data-has-sidebar] .main-frame {
     background: var(--sf-reader-paper);
   }
@@ -343,15 +337,14 @@
     :root[data-has-sidebar]:not(
         :has(
           #starlight__sidebar:is(:popover-open, [data-sliding-out]),
-          [data-docs-site-menu][open],
-          [data-docs-site-menu] > :popover-open
+          #docs-site-menu[open]
         )
       ) {
       scrollbar-gutter: stable;
     }
     .page:has(
         #starlight__sidebar:is(:popover-open, [data-sliding-out]),
-        [data-docs-site-menu] > :popover-open
+        #docs-site-menu[open]
       )
       > :is(.header, .main-frame) {
       overflow: hidden;
@@ -535,10 +528,7 @@
       scroll-padding-block-start: 0.5rem;
     }
   }
-  :root:has(
-    [data-docs-site-menu][open],
-    [data-docs-site-menu] > :popover-open
-  ) {
+  :root:has(#docs-site-menu[open]) {
     overflow: hidden;
     .page > .main-frame {
       overflow: hidden;
@@ -574,5 +564,26 @@
     .reader-breadcrumbs:focus-visible {
       outline-color: Highlight;
     }
+  }
+}
+
+/* A no-script reader can dismiss a compact dialog even after widening the window. */
+@media (scripting: none) and (width >= 62rem) {
+  .header-content[data-docs] .site-menu--trailing:has(dialog[open]) {
+    display: block;
+    position: absolute;
+  }
+}
+
+@media (scripting: none) {
+  :root[data-has-sidebar]
+    .sl-markdown-content
+    .expressive-code:not(.column-output *)
+    pre
+    .ec-line
+    .code {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 }

@@ -1,13 +1,10 @@
-// Run against the production preview with @playwright/test and @axe-core/playwright
-// installed locally or on NODE_PATH. FOOTER_BROWSER selects chromium, firefox or webkit.
+// Run against the production preview. FOOTER_BROWSER selects chromium, firefox or webkit.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { env, platform } from "node:process";
 import { after, before, test } from "node:test";
+import { AxeBuilder } from "@axe-core/playwright";
+import { chromium, firefox, webkit, expect } from "@playwright/test";
 
-const require = createRequire(import.meta.url);
-const { chromium, firefox, webkit, expect } = require("@playwright/test");
-const { AxeBuilder } = require("@axe-core/playwright");
 const engine = { chromium, firefox, webkit }[env.FOOTER_BROWSER ?? "chromium"];
 const baseURL = env.FOOTER_URL ?? "http://127.0.0.1:4321";
 const pearl = "/pearl/overview/";
@@ -290,7 +287,7 @@ test("the viewport and the article width select their own boundaries", async (t)
     if (width < 992) {
       await expect(panel).toBeHidden();
       await expect(
-        page.locator("[data-docs-site-menu] > summary"),
+        page.getByRole("button", { name: "Open menu", exact: true }),
       ).toBeFocused();
     } else {
       if (width === 992) {
@@ -333,8 +330,8 @@ if (engine === firefox) {
     });
     await page.goto(pearl);
     await expect(page.locator("html")).toHaveCSS("font-size", "12px");
-    const menu = page.locator("[data-docs-site-menu]");
-    await menu.locator("summary").click();
+    const menu = page.getByRole("dialog", { name: "Site menu" });
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
     const theme = menu.getByRole("button", { name: "Theme", exact: true });
     await checkTarget(theme);
     await theme.click();
@@ -556,8 +553,12 @@ test("theme radio rows follow pointer and keyboard focus in the drawer and foote
       let options = panel;
       let beforeOptions = trigger;
       if (width === 390) {
-        const drawer = page.locator("[data-docs-site-menu]");
-        await drawer.locator("summary")[action]();
+        const drawer = page.getByRole("dialog", { name: "Site menu" });
+        const openMenu = page.getByRole("button", {
+          name: "Open menu",
+          exact: true,
+        });
+        await openMenu[action]();
         const themeButton = drawer.getByRole("button", {
           name: "Theme",
           exact: true,
@@ -651,9 +652,9 @@ test("pointer and touch hit areas preserve native link and disclosure behavior",
       }
     }
     if (touch) {
-      const menu = page.locator("[data-docs-site-menu]");
+      const menu = page.getByRole("dialog", { name: "Site menu" });
       await expect(trigger).toBeHidden();
-      await menu.locator("summary").tap();
+      await page.getByRole("button", { name: "Open menu", exact: true }).tap();
       await menu
         .getByRole("button", { name: "Theme", exact: true })
         .tap({ position: { x: 5, y: 22 } });
@@ -915,8 +916,10 @@ test("progressive enhancement, invalid values and a polite storage error", async
   await nav.getByRole("link", { name: "Pori" }).click();
   await expect(page).toHaveURL(new URL("/pori/overview/", baseURL).href);
   await page.setViewportSize({ width: 390, height: 844 });
-  const menu = page.locator("[data-docs-site-menu]");
-  await menu.locator("summary").press("Enter");
+  const menu = page.getByRole("dialog", { name: "Site menu" });
+  await page
+    .getByRole("button", { name: "Open menu", exact: true })
+    .press("Enter");
   await expect(menu.getByRole("link", { name: "Home" })).toBeVisible();
   await expect(
     menu.getByRole("button", { name: "Theme", exact: true }),
@@ -960,8 +963,8 @@ test(
     await expect(panel.getByRole("group", { name: "Theme" })).toBeVisible();
     await expect(panel.getByRole("radio")).toHaveCount(3);
     await page.setViewportSize({ width: 390, height: 844 });
-    const menu = page.locator("[data-docs-site-menu]");
-    await menu.locator("summary").click();
+    const menu = page.getByRole("dialog", { name: "Site menu" });
+    await page.getByRole("button", { name: "Open menu", exact: true }).click();
     await menu.getByRole("button", { name: "Theme", exact: true }).click();
     const theme = menu.getByRole("region", { name: "Theme" });
     await expect(theme.getByRole("group")).toHaveCount(1);

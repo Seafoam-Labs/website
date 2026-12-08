@@ -5,6 +5,8 @@ sidebar:
 description: Search, install, run, and manage Flatpak sandboxed applications alongside native Arch Linux packages with Shelly.
 ---
 
+import ColumnOutput from "../../../../components/docs/ColumnOutput.astro";
+
 import { Steps, Tabs, TabItem, Code } from "@astrojs/starlight/components";
 
 Shelly natively integrates Flatpak application management alongside official ALPM repositories and the Arch User
@@ -103,6 +105,8 @@ To view active Flatpak processes and their process identifiers (PIDs):
 shelly run flatpak --list
 ```
 
+<ColumnOutput labelledby="tracking-running-instances">
+
 ```text
 ┌───────────────────────┬───────────┬────────┬───────────┬────────┬────────┐
 │ Application           │ Instance  │ PID    │ Child PID │ Arch   │ Branch │
@@ -111,6 +115,8 @@ shelly run flatpak --list
 └───────────────────────┴───────────┴────────┴───────────┴────────┴────────┘
 Total: 1 running Flatpak
 ```
+
+</ColumnOutput>
 
 ### Terminating Applications (`--kill`)
 

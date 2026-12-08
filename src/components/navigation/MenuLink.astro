@@ -25,7 +25,6 @@ const { href, label, description, icon, current = false, rel } = Astro.props;
     <span class="menu-link-label">{label}</span>
     {description && <span class="menu-link-description">{description}</span>}
   </span>
-  <slot name="trailing" />
 </a>
 
 <style>

@@ -1,19 +1,9 @@
 ---
 import config from "virtual:starlight/user-config";
 import { Icon } from "@astrojs/starlight/components";
-import HomeIcon from "../../assets/icons/docs-navigation/home.svg";
-import DevarioIcon from "../../assets/icons/docs-navigation/devario.svg";
-import ShellyIcon from "../../assets/icons/docs-navigation/shelly-alpm.svg";
-import StarfishIcon from "../../assets/icons/docs-navigation/starfish.svg";
-import AqueousIcon from "../../assets/icons/docs-navigation/aqueous.svg";
-import PearlIcon from "../../assets/icons/docs-navigation/pearl.svg";
-import PoriIcon from "../../assets/icons/docs-navigation/pori.svg";
-import ThemeIcon from "../../assets/icons/starfish-pearl.svg";
-import SitePreferences from "../SitePreferences.astro";
-import MainSiteLink from "./MainSiteLink.astro";
 import MenuLink from "./MenuLink.astro";
 import NavigationDisclosure from "./NavigationDisclosure.astro";
-import { docsHomeHref, projectPages, sitePages } from "../../data/navigation";
+import { projectPages, sitePages } from "../../data/navigation";
 
 interface Props {
   includeProjectDisclosure?: boolean;
@@ -22,21 +12,13 @@ interface Props {
 const { includeProjectDisclosure = false } = Astro.props;
 
 const socialLinks = config.social || [];
-const { hasSidebar, siteTitleHref } = Astro.locals.starlightRoute;
-const projectIcons = {
-  "/devario/overview/": DevarioIcon,
-  "/shelly-alpm/overview/": ShellyIcon,
-  "/starfish/overview/": StarfishIcon,
-  "/aqueous/overview/": AqueousIcon,
-  "/pearl/overview/": PearlIcon,
-  "/pori/overview/": PoriIcon,
-};
+const { siteTitleHref } = Astro.locals.starlightRoute;
 const currentPath = Astro.url.pathname.endsWith("/")
   ? Astro.url.pathname
   : `${Astro.url.pathname}/`;
 ---
 
-<NavigationDisclosure align="end" docsSiteMenu={hasSidebar}>
+<NavigationDisclosure align="end">
   <Fragment slot="trigger">
     <span class="open-menu">
       <Icon name="bars" size="1.25rem" />
@@ -47,179 +29,50 @@ const currentPath = Astro.url.pathname.endsWith("/")
       <span class="sr-only">Close menu</span>
     </span>
   </Fragment>
-  {hasSidebar ? (
-    <div class="docs-menu">
-      <div class="docs-menu-actions">
-        <button
-          type="button"
-          class="docs-menu-open-theme sf-icon-control"
-          aria-label="Theme"
-          aria-controls="docs-menu-theme"
-          title="Theme"
-          hidden
-        >
-          <ThemeIcon aria-hidden="true" focusable="false" />
-        </button>
-        <button
-          class="docs-menu-close sf-icon-control"
-          data-close-docs-menu
-          type="button"
-          aria-label="Close menu"
-        >
-          <Icon name="close" size="20px" />
-        </button>
-      </div>
-      <div class="docs-menu-views">
-        <div class="docs-menu-links" tabindex="-1">
-          <MenuLink
-            href={docsHomeHref}
-            label="Home"
-            current={docsHomeHref === currentPath}
-          >
-            <HomeIcon
-              slot="leading"
-              class="docs-menu-icon"
-              aria-hidden="true"
-              focusable="false"
-            />
-          </MenuLink>
-          <p class="docs-projects-label" id="docs-menu-projects">
+  <ul class="site-links">
+    <li>
+      <MenuLink
+        href={siteTitleHref}
+        label="Home"
+        current={siteTitleHref === currentPath}
+      />
+    </li>
+    {includeProjectDisclosure && (
+      <li data-menu-project>
+        <details>
+          <summary class="site-projects-trigger">
             Projects
-          </p>
-          <ul class="site-links" aria-labelledby="docs-menu-projects">
-            {projectPages.map(({ href, label }) => {
-              const ProjectIcon = projectIcons[href];
-              return (
-                <li data-menu-project>
-                  <MenuLink {href} {label} current={href === currentPath}>
-                    <ProjectIcon
-                      slot="leading"
-                      class="docs-menu-icon"
-                      aria-hidden="true"
-                      focusable="false"
-                    />
-                  </MenuLink>
-                </li>
-              );
-            })}
-          </ul>
-          <div class="docs-menu-footer">
-            <hr class="site-menu-divider docs-menu-divider" />
-            <MainSiteLink />
-          </div>
-        </div>
-        <section
-          class="docs-menu-theme"
-          id="docs-menu-theme"
-          aria-labelledby="docs-menu-theme-title"
-          inert
-        >
-          <div class="docs-theme-header">
-            <button
-              type="button"
-              class="docs-theme-back sf-icon-control"
-              aria-label="Back to site menu"
-            >
-              <Icon name="left-caret" size="1.25rem" />
-            </button>
-            <h2 id="docs-menu-theme-title">Theme</h2>
-          </div>
-          <SitePreferences location="docs-drawer" />
-        </section>
-      </div>
-    </div>
-  ) : (
-    <>
-      <ul class="site-links">
-        <li>
-          <MenuLink
-            href={siteTitleHref}
-            label="Home"
-            current={siteTitleHref === currentPath}
-          />
-        </li>
-        {includeProjectDisclosure && (
-          <li data-menu-project>
-            <details>
-              <summary class="site-projects-trigger">
-                Projects
-                <Icon name="down-caret" size="1.25rem" />
-              </summary>
-              <ul class="site-links site-project-links">
-                {projectPages.map(({ href, label }) => (
-                  <li>
-                    <MenuLink {href} {label} current={href === currentPath} />
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </li>
-        )}
-        {sitePages.map(({ href, label }) => (
-          <li>
-            <MenuLink {href} {label} current={href === currentPath} />
-          </li>
-        ))}
-      </ul>
-      {socialLinks.length > 0 && (
-        <>
-          <hr class="site-menu-divider" />
-          <ul class="site-links">
-            {socialLinks.map(({ href, label, icon }) => (
+            <Icon name="down-caret" size="1.25rem" />
+          </summary>
+          <ul class="site-links site-project-links">
+            {projectPages.map(({ href, label }) => (
               <li>
-                <MenuLink {href} {label} {icon} rel="me" />
+                <MenuLink {href} {label} current={href === currentPath} />
               </li>
             ))}
           </ul>
-        </>
-      )}
+        </details>
+      </li>
+    )}
+    {sitePages.map(({ href, label }) => (
+      <li>
+        <MenuLink {href} {label} current={href === currentPath} />
+      </li>
+    ))}
+  </ul>
+  {socialLinks.length > 0 && (
+    <>
+      <hr class="site-menu-divider" />
+      <ul class="site-links">
+        {socialLinks.map(({ href, label, icon }) => (
+          <li>
+            <MenuLink {href} {label} {icon} rel="me" />
+          </li>
+        ))}
+      </ul>
     </>
   )}
 </NavigationDisclosure>
-
-<script>
-  for (const menu of document.querySelectorAll<HTMLDetailsElement>(
-    "[data-docs-site-menu]",
-  )) {
-    const views = menu.querySelector<HTMLElement>(".docs-menu-views");
-    const navigation = menu.querySelector<HTMLElement>(".docs-menu-links");
-    const theme = menu.querySelector<HTMLElement>(".docs-menu-theme");
-    const openTheme = menu.querySelector<HTMLButtonElement>(
-      ".docs-menu-open-theme",
-    );
-    const back = menu.querySelector<HTMLButtonElement>(".docs-theme-back");
-    if (!views || !navigation || !theme || !openTheme || !back) continue;
-
-    const showNavigation = (restoreFocus: boolean) => {
-      openTheme.hidden = false;
-      navigation.inert = false;
-      theme.inert = true;
-      if (restoreFocus) openTheme.focus({ preventScroll: true });
-    };
-
-    openTheme.hidden = false;
-    openTheme.addEventListener("click", () => {
-      views.setAttribute("data-animate-theme", "");
-      theme.inert = false;
-      navigation.inert = true;
-      openTheme.hidden = true;
-      back.focus({ preventScroll: true });
-    });
-    back.addEventListener("click", () => showNavigation(true));
-    // A fresh drawer starts on navigation, even when reopened during its exit.
-    menu.addEventListener("navigation-disclosure-toggle", () => {
-      if (menu.open) {
-        views.removeAttribute("data-animate-theme");
-        showNavigation(false);
-      }
-    });
-    theme.addEventListener("focusin", ({ target }) => {
-      if (target instanceof HTMLInputElement) {
-        target.closest("label")?.scrollIntoView({ block: "nearest" });
-      }
-    });
-  }
-</script>
 
 <style>
   .open-menu {
@@ -250,272 +103,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
     margin: 0.75rem 0;
     border: 0;
     border-block-start: 1px solid var(--sf-boundary);
-  }
-
-  .docs-menu {
-    --docs-icon-size: 1.125rem;
-    --drawer-start: 0.75rem;
-    --drawer-end: max(0.75rem, env(safe-area-inset-right));
-    --drawer-bottom: max(0.75rem, env(safe-area-inset-bottom));
-
-    position: relative;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    inline-size: min(18rem, 85vi, 100%);
-    block-size: 100%;
-    margin-inline-start: auto;
-    background: var(--sf-reader-paper);
-    pointer-events: auto;
-  }
-
-  .docs-menu-views {
-    position: relative;
-    flex: 1;
-    min-block-size: 0;
-    overflow: clip;
-  }
-
-  .docs-menu-views > * {
-    position: absolute;
-    inset: 0;
-  }
-
-  .docs-menu-views > :not([inert]) {
-    z-index: 1;
-  }
-
-  .docs-menu-views > [inert] {
-    visibility: hidden;
-    opacity: 0;
-    filter: blur(2px);
-  }
-
-  .docs-menu-links[inert] {
-    translate: -24px 0;
-  }
-
-  .docs-menu-theme[inert] {
-    translate: 24px 0;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .docs-menu-views[data-animate-theme] > * {
-      --view-slide: translate 250ms cubic-bezier(0.2, 0.1, 0.12, 1.07);
-      transition:
-        var(--view-slide),
-        opacity 120ms ease-out 30ms,
-        filter 120ms ease-out 30ms;
-    }
-
-    .docs-menu-views[data-animate-theme] > [inert] {
-      /* Inert immediately disables the outgoing controls while their contents fade. */
-      transition:
-        var(--view-slide),
-        opacity 90ms ease-out,
-        filter 70ms ease-out,
-        visibility 0s 90ms;
-    }
-  }
-
-  .docs-menu-actions,
-  .docs-theme-header {
-    flex: none;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 6px max(8px, env(safe-area-inset-right)) 6px
-      max(8px, env(safe-area-inset-left));
-  }
-
-  .docs-menu-actions {
-    display: flex;
-    justify-content: end;
-    padding-block-start: calc(6px + env(safe-area-inset-top));
-    border-block-end: 1px solid var(--sf-boundary);
-  }
-
-  .docs-theme-header {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-  }
-
-  @media (height < 24rem) {
-    .docs-theme-header {
-      padding-block-end: 0;
-    }
-  }
-
-  .docs-theme-header h2 {
-    margin: 0;
-    color: var(--sf-text);
-    font:
-      600 0.9375rem/1.4 var(--sl-font),
-      var(--sl-font-system);
-  }
-
-  .docs-menu button {
-    flex: none;
-    min-inline-size: 44px;
-    min-block-size: 44px;
-    padding: 8px;
-    border: 0;
-  }
-
-  .docs-theme-header .docs-theme-back {
-    justify-self: start;
-    justify-content: start;
-    padding-inline-start: 0;
-  }
-
-  .docs-menu .docs-menu-open-theme :global(svg) {
-    /* Keep the 44px toolbar from consuming link space when only text is enlarged. */
-    inline-size: min(1.5rem, 28px);
-    block-size: min(1.5rem, 28px);
-  }
-
-  /* The native summary stays above the drawer when there is no top-layer enhancement. */
-  :global(.disclosure-panel:not([popover])) .docs-menu-close {
-    visibility: hidden;
-  }
-
-  .docs-menu-links,
-  .docs-menu-theme {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .docs-menu-links,
-  .docs-menu-theme :global(site-preferences:not([hidden])) {
-    flex: 1;
-    min-block-size: 0;
-    padding: 0.75rem var(--drawer-end) var(--drawer-bottom) var(--drawer-start);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    /* Reserve the focus ring even when a wrapped link nearly fills a short viewport. */
-    scroll-padding-block: 6px max(6px, env(safe-area-inset-bottom));
-  }
-
-  .docs-menu-theme :global(site-preferences:not([hidden])) {
-    display: block;
-    margin: 0;
-    padding-block-start: 0.25rem;
-    overflow-wrap: anywhere;
-  }
-
-  @media (width < 24rem) {
-    .docs-menu {
-      --drawer-start: max(0.75rem, env(safe-area-inset-left));
-      inline-size: 100%;
-    }
-  }
-
-  .docs-menu-links > * {
-    flex: none;
-  }
-
-  .docs-menu-footer {
-    display: grid;
-    justify-items: center;
-    margin-block-start: auto;
-    padding-block-start: 1rem;
-  }
-
-  .docs-menu-divider {
-    justify-self: stretch;
-    margin-block: 0 0.75rem;
-    margin-inline: calc(0px - var(--drawer-start)) calc(0px - var(--drawer-end));
-  }
-
-  .docs-menu .docs-menu-icon {
-    inline-size: var(--docs-icon-size);
-    block-size: var(--docs-icon-size);
-    color: currentColor;
-  }
-
-  .docs-menu :global(.menu-link) {
-    position: relative;
-    isolation: isolate;
-    padding-block: 0.5rem;
-    color: var(--sf-text-muted);
-    font-weight: 500;
-  }
-
-  /* The fill and focus ring share an inset surface inside the full-size link. */
-  .docs-menu :global(.menu-link::before) {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0.1875rem 0;
-    border-radius: inherit;
-    background: var(--docs-row-fill, transparent);
-    pointer-events: none;
-  }
-
-  @media (hover: hover) {
-    .docs-menu :global(.menu-link:hover) {
-      --docs-row-fill: var(--sf-reader-nav-hover);
-      background: transparent;
-      color: var(--sf-text);
-    }
-  }
-
-  .docs-menu :global(.menu-link[aria-current="page"]) {
-    --docs-row-fill: var(--sf-reader-nav-current);
-    color: var(--sf-link);
-  }
-
-  .docs-menu :global(.menu-link:active) {
-    --docs-row-fill: var(--sf-reader-nav-current);
-    background: transparent;
-    color: var(--sf-link);
-  }
-
-  .docs-menu :global(.menu-link:focus-visible) {
-    outline: none;
-  }
-
-  .docs-menu :global(.menu-link:focus-visible::before) {
-    outline: 2px solid var(--sf-focus);
-    outline-offset: 3px;
-  }
-
-  @media (forced-colors: active) {
-    .docs-menu :global(a[aria-current]) {
-      text-decoration: underline;
-    }
-
-    .docs-menu :global(.menu-link:focus-visible::before) {
-      outline-color: Highlight;
-    }
-
-    .docs-menu-divider,
-    .docs-menu-actions {
-      border-color: CanvasText;
-    }
-  }
-
-  .docs-projects-label {
-    margin: 0.875rem 0 0.5rem;
-    padding-inline: 0.75rem;
-    color: var(--sf-text-muted);
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.25rem;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .docs-menu {
-      translate: 100% 0;
-      transition: translate var(--sf-drawer-motion);
-    }
-
-    :global(details[open]) .docs-menu {
-      translate: 0;
-
-      @starting-style {
-        translate: 100% 0;
-      }
-    }
   }
 
   .site-projects-trigger {

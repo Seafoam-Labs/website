@@ -1,19 +1,13 @@
-// Use a QA installation of @playwright/test and its browsers (playwright install).
-// The package can be installed locally or supplied via NODE_PATH. Start pnpm run preview, then run:
-// OUTLINE_URL=http://localhost:4321 node --test tests/browser/wiki-page-outline.mjs
-// OUTLINE_BROWSER can be chromium (default), firefox or webkit.
+// Run against the production preview. OUTLINE_URL and OUTLINE_BROWSER select the URL and engine.
 import assert from "node:assert/strict";
-import { createRequire } from "node:module";
 import { env } from "node:process";
 import test from "node:test";
+import { chromium, firefox, webkit, expect } from "@playwright/test";
 
-const { chromium, firefox, webkit, expect } = createRequire(import.meta.url)(
-  "@playwright/test",
-);
 const engines = { chromium, firefox, webkit };
 const welcome = new URL(
   "/welcome/",
-  env.OUTLINE_URL ?? "http://localhost:4321",
+  env.OUTLINE_URL ?? "http://127.0.0.1:4321",
 );
 const aqueous = "#-aqueous";
 const last = "#community--source-code";

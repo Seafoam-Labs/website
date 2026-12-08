@@ -116,13 +116,8 @@ import BackToTopIcon from "../assets/icons/back-to-top.svg";
   }
 
   @media screen and (width < 62rem) {
-    /* Keep the fixed control above the article when the short-screen outline is in flow. */
     :global(.right-sidebar:has(> .back-to-top:not([hidden]))) {
       position: static;
-    }
-
-    :global(.right-sidebar:has(#starlight__mobile-toc[open])) > .back-to-top {
-      visibility: hidden;
     }
 
     :global(:root:has(.back-to-top[data-eligible])) {
