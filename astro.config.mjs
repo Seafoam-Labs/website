@@ -72,7 +72,7 @@ export default defineConfig({
         {
           icon: "fluxer",
           label: "Fluxer",
-          href: "https://fluxer.gg/vOjrMXcE",
+          href: "https://fluxer.gg/seafoam-labs",
         },
         {
           icon: "github",
