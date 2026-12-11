@@ -26,7 +26,6 @@ const { drawer = false } = Astro.props;
     ))}
   </fieldset>
   {featureFlags.enableCustomPalettes && (
-    <div style={"min-height:15px;"}/>
     <fieldset>
       <legend>Color palette</legend>
       {paletteOptions.map(({ value, label }) => (
@@ -60,10 +59,6 @@ const { drawer = false } = Astro.props;
     padding-inline: min(1.5rem, 6vi);
   }
 
-  .drawer-options fieldset + fieldset {
-    margin-block-start: 0.125rem;
-  }
-
   fieldset {
     min-width: 0;
     margin: 0;
@@ -72,7 +67,7 @@ const { drawer = false } = Astro.props;
   }
 
   fieldset + fieldset {
-    margin-block-start: 1rem;
+    margin-block-start: 15px;
   }
 
   legend {
