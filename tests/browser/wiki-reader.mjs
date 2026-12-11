@@ -47,7 +47,7 @@ test("authored Overview survives while articles without an outline keep their gu
   await page.setViewportSize(viewport);
   await page.goto("/aqueous/showcase/");
   await expect(
-    page.locator(".wiki-page-outline, .wiki-guide-sections"),
+    page.locator(".docs-page-outline, .docs-guide-sections"),
   ).toHaveCount(0);
   await page.getByRole("button", { name: /Browse Docs navigation/ }).click();
   await expect(

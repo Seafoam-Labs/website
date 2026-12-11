@@ -14,7 +14,7 @@
 }
 
 .site-header {
-  --sf-navigation-layout: compact;
+  --sf-navigation-mode: compact;
   --sf-navigation-gutter: 16px;
 
   box-sizing: border-box;
@@ -273,7 +273,7 @@
 
 @container site-navigation (width < 22.5rem) {
   .site-header {
-    --sf-navigation-layout: narrow;
+    --sf-navigation-mode: narrow;
   }
 
   .site-header :global(.site-title),
@@ -287,14 +287,14 @@
   }
 }
 
-@container site-navigation ((min-width: 64rem) and style(--sf-header-layout: site)) or style(--sf-header-layout: wiki-desktop) {
+@container site-navigation ((min-width: 64rem) and style(--sf-header-context: site)) or style(--sf-header-context: wiki-desktop) {
   .header-content {
     padding-inline: max(24px, env(safe-area-inset-left))
       max(24px, env(safe-area-inset-right));
   }
 
   .site-header {
-    --sf-navigation-layout: desktop;
+    --sf-navigation-mode: desktop;
     --sf-navigation-gutter: 24px;
 
     gap: 1rem;
@@ -339,7 +339,7 @@
   }
 }
 
-@container site-navigation style(--sf-header-layout: wiki-desktop) {
+@container site-navigation style(--sf-header-context: wiki-desktop) {
   .header-content {
     --docs-brand-inset: max(16px, env(safe-area-inset-left));
     --docs-tools-inset: max(16px, env(safe-area-inset-right));
@@ -462,7 +462,7 @@
 }
 
 :global(.page > .header) {
-  --sf-header-layout: site;
+  --sf-header-context: site;
   container: site-navigation / inline-size;
   height: auto;
   padding: 0;
@@ -472,12 +472,12 @@
 }
 
 :global(:root[data-has-sidebar] .page > .header) {
-  --sf-header-layout: wiki-desktop;
+  --sf-header-context: wiki-desktop;
 }
 
 @media (width < 62rem) {
   :global(:root[data-has-sidebar] .page > .header) {
-    --sf-header-layout: wiki-reader;
+    --sf-header-context: wiki-reader;
   }
   :global(:root[data-has-sidebar]) {
     --sl-nav-height: calc(

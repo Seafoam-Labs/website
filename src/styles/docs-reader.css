@@ -1,6 +1,6 @@
 /* A documentation route has one switch between the reader and its full desktop navigation. */
 .reader-breadcrumbs,
-.wiki-guide-sections,
+.docs-guide-sections,
 .wiki-current-branch,
 .wiki-guide-position {
   display: none;
@@ -42,7 +42,7 @@
     > li + li {
       margin-block-start: 0.75rem;
     }
-    :is(a, summary):not(:where(.wiki-guide-sections a)) {
+    :is(a, summary):not(:where(.docs-guide-sections a)) {
       display: flex;
       align-items: center;
       min-block-size: 2rem;
@@ -54,7 +54,7 @@
     @media (hover: hover) {
       :is(a, summary):hover {
         background-color: var(--sf-reader-nav-hover);
-        &:not(:where(.wiki-guide-sections a)) {
+        &:not(:where(.docs-guide-sections a)) {
           color: var(--sf-text);
         }
       }
@@ -128,13 +128,13 @@
   }
   :root[data-has-sidebar] {
     --sl-mobile-toc-height: 0rem;
-    --sf-docs-nav-min: min(12rem, 20vw);
-    --sf-docs-nav-max: min(32rem, 36vw);
+    --sf-docs-sidebar-min-width: min(12rem, 20vw);
+    --sf-docs-sidebar-max-width: min(32rem, 36vw);
     --sf-docs-rail-default: min(24vw, clamp(14rem, calc(20vw + 1.6rem), 16rem));
     --sl-sidebar-width: clamp(
-      var(--sf-docs-nav-min),
+      var(--sf-docs-sidebar-min-width),
       var(--sf-docs-nav-width, var(--sf-docs-rail-default)),
-      var(--sf-docs-nav-max)
+      var(--sf-docs-sidebar-max-width)
     );
     --sl-content-pad-x: clamp(1.25rem, calc(15vw - 8rem), 3rem);
     scroll-padding-block-start: calc(var(--sl-nav-height) + 1.5em);
@@ -147,8 +147,8 @@
   }
   :root[data-has-sidebar] .page > .sidebar .sidebar-pane {
     inset-block: var(--sl-nav-height) 0;
-    min-inline-size: var(--sf-docs-nav-min);
-    max-inline-size: var(--sf-docs-nav-max);
+    min-inline-size: var(--sf-docs-sidebar-min-width);
+    max-inline-size: var(--sf-docs-sidebar-max-width);
     scroll-padding-block: 8px;
   }
   :root[data-has-sidebar] main .content-panel:first-child h1 {
@@ -264,7 +264,7 @@
     box-shadow: inset 0 -1px var(--sf-reader-rule);
   }
   .header-content[data-docs] .site-header {
-    --sf-navigation-layout: reader;
+    --sf-navigation-mode: reader;
     flex-wrap: nowrap;
     min-block-size: max(56px, 3.5rem);
     padding: 0;
@@ -407,12 +407,12 @@
       text-decoration: underline;
     }
   }
-  .sidebar-pane :is(.wiki-current-branch, .wiki-guide-sections) {
+  .sidebar-pane :is(.wiki-current-branch, .docs-guide-sections) {
     display: block;
   }
   /* Reader-inserted lists share the guide and inset of Starlight’s nested branches. */
   .sidebar-pane
-    :is(.wiki-current-branch, .wiki-guide-sections, .wiki-guide-sections ul) {
+    :is(.wiki-current-branch, .docs-guide-sections, .docs-guide-sections ul) {
     margin-inline-start: var(--sl-sidebar-item-padding-inline);
     border-inline-start: 1px solid var(--sl-color-hairline-light);
     padding-inline-start: var(--sl-sidebar-item-padding-inline);
@@ -424,14 +424,14 @@
     text-decoration: none;
     overflow-wrap: anywhere;
   }
-  .sidebar-pane .wiki-guide-sections {
+  .sidebar-pane .docs-guide-sections {
     margin-block-start: 0.25rem;
   }
-  .sidebar-pane li:has(> .wiki-guide-sections) {
+  .sidebar-pane li:has(> .docs-guide-sections) {
     /* Keep the space below the sections inside their parent’s guide. */
     padding-block-end: 0.5rem;
   }
-  .wiki-guide-sections a {
+  .docs-guide-sections a {
     display: block;
     min-block-size: max(28px, 1.875rem);
     padding: 0.25rem 0.5rem;

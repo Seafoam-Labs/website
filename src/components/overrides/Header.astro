@@ -246,7 +246,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
         return;
       const link =
         event.target instanceof Element
-          ? event.target.closest<HTMLAnchorElement>(".wiki-guide-sections a")
+          ? event.target.closest<HTMLAnchorElement>(".docs-guide-sections a")
           : null;
       if (!link) return;
       const heading = document.getElementById(
@@ -355,7 +355,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     });
 
     let navigationLayout = getComputedStyle(header)
-      .getPropertyValue("--sf-navigation-layout")
+      .getPropertyValue("--sf-navigation-mode")
       .trim();
     const updateScrollState = (immediate = false, reveal = false) => {
       if (sidebar) return;
@@ -429,7 +429,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     };
     const updateHeader = (resetScroll = false) => {
       const nextLayout = getComputedStyle(header)
-        .getPropertyValue("--sf-navigation-layout")
+        .getPropertyValue("--sf-navigation-mode")
         .trim();
       if (navigationLayout !== nextLayout) {
         const focused = document.activeElement;

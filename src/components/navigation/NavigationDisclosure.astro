@@ -53,7 +53,7 @@ const { align = "start" } = Astro.props;
       );
       const headerBounds = header.getBoundingClientRect();
       const layout = getComputedStyle(header)
-        .getPropertyValue("--sf-navigation-layout")
+        .getPropertyValue("--sf-navigation-mode")
         .trim();
       const alignToTrigger = layout ? layout === "desktop" : desktop.matches;
       const anchorBounds = alignToTrigger

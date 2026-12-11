@@ -3,7 +3,7 @@ const storageKey = "seafoam-docs-navigation-width";
 ---
 
 <div
-  class="navigation-divider"
+  class="sidebar-resizer"
   data-storage-key={storageKey}
   role="separator"
   tabindex="0"
@@ -29,7 +29,7 @@ const storageKey = "seafoam-docs-navigation-width";
 </script>
 
 <script>
-  const divider = document.querySelector<HTMLElement>(".navigation-divider");
+  const divider = document.querySelector<HTMLElement>(".sidebar-resizer");
   const pane = document.getElementById("starlight__sidebar");
   const key = divider?.dataset.storageKey;
   if (divider && pane && key) {
@@ -154,11 +154,11 @@ const storageKey = "seafoam-docs-navigation-width";
 </script>
 
 <style>
-  .navigation-divider {
+  .sidebar-resizer {
     display: none;
   }
   @media screen and (width >= 62rem) {
-    .navigation-divider:not([hidden]) {
+    .sidebar-resizer:not([hidden]) {
       display: block;
       position: fixed;
       z-index: calc(var(--sl-z-index-menu) + 1);
@@ -171,26 +171,26 @@ const storageKey = "seafoam-docs-navigation-width";
       user-select: none;
     }
     @media (pointer: coarse) {
-      .navigation-divider:not([hidden]) {
+      .sidebar-resizer:not([hidden]) {
         inline-size: min(24px, var(--sl-content-pad-x));
       }
     }
     @media (hover: hover) {
-      .navigation-divider:hover {
+      .sidebar-resizer:hover {
         border-inline-start: 5px solid var(--sf-boundary);
       }
     }
-    .navigation-divider[data-dragging] {
+    .sidebar-resizer[data-dragging] {
       border-inline-start: 5px solid var(--sf-boundary);
     }
-    .navigation-divider:focus-visible {
+    .sidebar-resizer:focus-visible {
       outline: none;
     }
-    .navigation-divider:focus-visible:not([data-pointer-focus]) {
+    .sidebar-resizer:focus-visible:not([data-pointer-focus]) {
       border-inline-start: 5px solid var(--sf-focus);
     }
     @media (forced-colors: active) {
-      .navigation-divider {
+      .sidebar-resizer {
         --sf-boundary: CanvasText;
         --sf-focus: Highlight;
         forced-color-adjust: none;

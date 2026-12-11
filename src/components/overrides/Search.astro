@@ -240,7 +240,7 @@ const isSearchPage =
         this.style.setProperty("--search-left", `${left}px`);
         this.style.setProperty("--search-width", `${panelWidth}px`);
         this.style.setProperty(
-          "--search-height",
+          "--search-preview-max-height",
           `${Math.max(0, viewportTop + height - top - 8)}px`,
         );
 
@@ -670,7 +670,7 @@ const isSearchPage =
     position: fixed;
     inset: var(--search-top) auto auto var(--search-left);
     width: var(--search-width);
-    max-height: var(--search-height);
+    max-height: var(--search-preview-max-height);
     margin: 0;
     padding: 16px;
     overflow: auto;
@@ -718,7 +718,7 @@ const isSearchPage =
     display: none;
   }
   site-search[data-preview-limited] #starlight__search .pagefind-ui__drawer {
-    max-height: var(--search-height);
+    max-height: var(--search-preview-max-height);
     overflow: auto;
     scroll-padding: 4px;
   }

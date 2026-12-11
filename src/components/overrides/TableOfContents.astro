@@ -7,7 +7,7 @@ const { hasSidebar, toc } = Astro.locals.starlightRoute;
 ---
 
 {hasSidebar && toc ? (
-  <nav class="wiki-page-outline" aria-labelledby="starlight__on-this-page">
+  <nav class="docs-page-outline" aria-labelledby="starlight__on-this-page">
     <h2>
       <a href="#_top">
         <span id="starlight__on-this-page">
@@ -24,7 +24,7 @@ const { hasSidebar, toc } = Astro.locals.starlightRoute;
 )}
 
 <script>
-  const outline = document.querySelector(".wiki-page-outline");
+  const outline = document.querySelector(".docs-page-outline");
   const article = document.querySelector("main");
   if (outline && article) {
     const destinations = [...outline.querySelectorAll("a")].flatMap((link) => {
@@ -120,13 +120,13 @@ const { hasSidebar, toc } = Astro.locals.starlightRoute;
 
 <style>
   @media screen and (width >= 62rem) {
-    .wiki-page-outline {
+    .docs-page-outline {
       color: var(--sf-text-muted);
       font:
         500 0.875rem/1.25rem var(--sl-font),
         var(--sl-font-system);
     }
-    .wiki-page-outline h2 {
+    .docs-page-outline h2 {
       margin: 0 0 0.5rem;
       color: var(--sf-text);
       font: inherit;
@@ -141,20 +141,20 @@ const { hasSidebar, toc } = Astro.locals.starlightRoute;
       inline-size: 1rem;
       block-size: 1rem;
     }
-    .wiki-page-outline :global(ul) {
+    .docs-page-outline :global(ul) {
       margin: 0;
       padding: 0;
       list-style: none;
     }
-    .wiki-page-outline :global(li > ul) {
+    .docs-page-outline :global(li > ul) {
       margin-block-start: 0.25rem;
       padding-inline-start: 1rem;
       font-weight: 400;
     }
-    .wiki-page-outline :global(li:has(> ul) + li) {
+    .docs-page-outline :global(li:has(> ul) + li) {
       margin-block-start: 0.5rem;
     }
-    .wiki-page-outline :global(a) {
+    .docs-page-outline :global(a) {
       display: block;
       padding-block: 0.3125rem;
       color: inherit;
@@ -162,30 +162,30 @@ const { hasSidebar, toc } = Astro.locals.starlightRoute;
       text-decoration: none;
       overflow-wrap: anywhere;
     }
-    .wiki-page-outline :global(li a[aria-current]) {
+    .docs-page-outline :global(li a[aria-current]) {
       color: var(--sf-link);
       font-weight: 600;
     }
-    .wiki-page-outline :global(a:focus-visible) {
+    .docs-page-outline :global(a:focus-visible) {
       outline: 2px solid var(--sf-focus);
       outline-offset: 0;
     }
     @media (hover: hover) and (forced-colors: none) {
-      .wiki-page-outline :global(li a:hover) {
+      .docs-page-outline :global(li a:hover) {
         color: var(--sf-text);
       }
-      .wiki-page-outline :global(li a[aria-current]:hover) {
+      .docs-page-outline :global(li a[aria-current]:hover) {
         color: var(--sf-link-hover);
       }
     }
     @media (forced-colors: active) {
-      .wiki-page-outline {
+      .docs-page-outline {
         --sf-text: CanvasText;
         --sf-text-muted: LinkText;
         --sf-link: LinkText;
         --sf-focus: Highlight;
       }
-      .wiki-page-outline :global(li a[aria-current]) {
+      .docs-page-outline :global(li a[aria-current]) {
         text-decoration: underline;
       }
     }
