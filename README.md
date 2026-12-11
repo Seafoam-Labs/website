@@ -70,10 +70,10 @@ of Tailwind CSS classes whenever possible. This helps maintain consistency with 
 
 See [DESIGN.md](DESIGN.md) for palettes, typography, and appearance controls.
 
-Keep component styles in a scoped Astro style block. 
+Keep component styles in a scoped Astro style block.
 The large header stylesheet sits beside [Header.astro](src/components/overrides/Header.astro) and is imported by its scoped block.
-The [global stylesheet](src/styles/global.css) is Starlight’s `customCss` entry and imports the palettes and shared controls. 
-The page frame imports the Docs reader styles. 
+The [global stylesheet](src/styles/global.css) is Starlight’s `customCss` entry and imports the palettes and shared controls.
+The page frame imports the Docs reader styles.
 Both search components import the shared search styles.
 
 **Conceptual Note:** There is a separation between "content" (Markdown files in `src/content/`) and "pages" (Astro

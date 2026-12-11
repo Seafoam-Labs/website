@@ -8,7 +8,10 @@
 
 @media screen {
   :root[data-has-sidebar] {
-    --sf-reader-paper: light-dark(var(--sf-canvas, white), var(--sf-canvas, black));
+    --sf-reader-paper: light-dark(
+      var(--sf-canvas, white),
+      var(--sf-canvas, black)
+    );
     --sf-reader-nav-hover: color-mix(
       in srgb,
       var(--sf-text) 6%,
