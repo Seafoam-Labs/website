@@ -661,7 +661,7 @@ subscription attribution and trademark notice.
 
 ## Release checksum
 
-[consts.ts](src/consts.ts) keeps the ISO URL and its checksum-file URL. No digest
+[devario-release.ts](src/data/devario-release.ts) keeps the ISO URL and its checksum-file URL. No digest
 is stored in the repository. [DevarioShowcase.astro](src/components/home/DevarioShowcase.astro)
 passes the checksum-file URL to [CopyChecksum.astro](src/components/home/CopyChecksum.astro),
 which fetches and parses that file at build time, so each build publishes the
