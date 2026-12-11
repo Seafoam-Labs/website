@@ -4,33 +4,41 @@ import { parse } from "ultrahtml";
 import { querySelectorAll } from "ultrahtml/selector";
 import SiteFooter from "../SiteFooter.astro";
 import CurrentGuideBranch from "../docs/reader/CurrentGuideBranch.astro";
-import { wikiLocation } from "../../utils/wiki-path";
+import { resolveDocsLocation } from "../../utils/docs-location";
 
 const route = Astro.locals.starlightRoute;
 const sidebar = route.hasSidebar ? await Astro.slots.render("sidebar") : "";
-const { label, anchor } = wikiLocation(route, Astro.url.pathname);
-const link =
+const { label, matchedSidebarEntry } = resolveDocsLocation(
+  route,
+  Astro.url.pathname,
+);
+const sidebarLinkNode =
   sidebar &&
-  anchor &&
+  matchedSidebarEntry &&
   querySelectorAll(parse(sidebar), "a").find(
-    (node) => node.attributes.href === anchor.href,
+    (node) => node.attributes.href === matchedSidebarEntry.href,
   );
 // Starlight owns the tree, its group disclosures and persister. Insert only
 // the active article's branch at the source offsets of the matching guide.
-const start = link ? link.loc[0].start : 0;
-const end = link ? link.loc[1].end : 0;
+const start = sidebarLinkNode ? sidebarLinkNode.loc[0].start : 0;
+const end = sidebarLinkNode ? sidebarLinkNode.loc[1].end : 0;
 ---
 
 <Default>
   <slot name="header" slot="header" />
   <Fragment slot="sidebar">
-    {link && anchor ? (
+    {sidebarLinkNode && matchedSidebarEntry ? (
       <>
-        <Fragment set:html={sidebar.slice(0, anchor.isCurrent ? start : end)} />
-        {anchor.isCurrent ? (
+        <Fragment
+          set:html={sidebar.slice(
+            0,
+            matchedSidebarEntry.isCurrent ? start : end,
+          )}
+        />
+        {matchedSidebarEntry.isCurrent ? (
           <CurrentGuideBranch
             title={label}
-            originalLink={sidebar.slice(start, end)}
+            originalLinkHtml={sidebar.slice(start, end)}
           />
         ) : (
           <ul class="wiki-current-branch">

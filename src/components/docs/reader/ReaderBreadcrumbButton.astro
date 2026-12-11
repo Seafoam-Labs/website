@@ -1,9 +1,12 @@
 ---
 import { Icon } from "@astrojs/starlight/components";
-import { wikiLocation } from "../../../utils/wiki-path";
+import { resolveDocsLocation } from "../../../utils/docs-location";
 import "../../../styles/wiki-reader.css";
 
-const { path } = wikiLocation(Astro.locals.starlightRoute, Astro.url.pathname);
+const { breadcrumbLabels } = resolveDocsLocation(
+  Astro.locals.starlightRoute,
+  Astro.url.pathname,
+);
 ---
 
 <button
@@ -11,7 +14,7 @@ const { path } = wikiLocation(Astro.locals.starlightRoute, Astro.url.pathname);
   type="button"
   popovertarget="starlight__sidebar"
   aria-controls="starlight__sidebar"
-  aria-label={`Browse Docs navigation, Docs / ${path.join(" / ")}`}
+  aria-label={`Browse Docs navigation, Docs / ${breadcrumbLabels.join(" / ")}`}
   data-pagefind-ignore
 >
   <svg
@@ -28,11 +31,11 @@ const { path } = wikiLocation(Astro.locals.starlightRoute, Astro.url.pathname);
   </svg>
   <span class="reader-path">
     <span>Docs</span>
-    {path.map((label, index) => (
+    {breadcrumbLabels.map((label, index) => (
       <span
         class:list={[
           "reader-path-step",
-          { "reader-path-current": index === path.length - 1 },
+          { "reader-path-current": index === breadcrumbLabels.length - 1 },
         ]}
       >
         <Icon name="right-caret" size=".75rem" />

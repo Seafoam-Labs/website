@@ -1,6 +1,9 @@
 import type { StarlightRouteData } from "@astrojs/starlight/route-data";
 
-export function wikiLocation(route: StarlightRouteData, pathname: string) {
+export function resolveDocsLocation(
+  route: StarlightRouteData,
+  pathname: string,
+) {
   type Entry = StarlightRouteData["sidebar"][number];
   let nearest: Extract<Entry, { type: "link" }> | undefined;
   let ancestors: string[] = [];
@@ -36,5 +39,9 @@ export function wikiLocation(route: StarlightRouteData, pathname: string) {
     else if (suffix.startsWith("version/") && !suffix.includes("..."))
       label = route.headings[0]?.text ?? label;
   }
-  return { path: [...ancestors, label], label, anchor: nearest };
+  return {
+    breadcrumbLabels: [...ancestors, label],
+    label,
+    matchedSidebarEntry: nearest,
+  };
 }

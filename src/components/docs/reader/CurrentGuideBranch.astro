@@ -3,9 +3,9 @@ import ReaderOutlineList from "./ReaderOutlineList.astro";
 
 interface Props {
   title: string;
-  originalLink?: string;
+  originalLinkHtml?: string;
 }
-const { title, originalLink } = Astro.props;
+const { title, originalLinkHtml } = Astro.props;
 const { toc } = Astro.locals.starlightRoute;
 ---
 
@@ -18,8 +18,8 @@ const { toc } = Astro.locals.starlightRoute;
     aria-label={`Current Docs guide, ${title}`}
   ></span>
 </noscript>
-{originalLink ? (
-  <Fragment set:html={originalLink} />
+{originalLinkHtml ? (
+  <Fragment set:html={originalLinkHtml} />
 ) : (
   <a class="wiki-current-guide" href={Astro.url.pathname} aria-current="page">
     {title}
