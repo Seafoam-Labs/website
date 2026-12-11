@@ -2,10 +2,10 @@
 import { Icon } from "@astrojs/starlight/components";
 import { getImage } from "astro:assets";
 import CopyChecksum from "./CopyChecksum.astro";
-import { isoChecksumUrl, isoDownloadUrl } from "../consts";
-import logo from "../assets/images/devario-fish-mask.webp";
-import ditherMask from "../assets/images/devario-dither-mask.png";
-import buttonWave from "../assets/images/button-wave.svg?url";
+import { isoChecksumUrl, isoDownloadUrl } from "../../consts";
+import logo from "../../assets/images/devario-fish-mask.webp";
+import ditherMask from "../../assets/images/devario-dither-mask.png";
+import buttonWave from "../../assets/images/button-wave.svg?url";
 
 // The fish ends above row 640; the embedded DEVARIO wordmark starts below it.
 const logoMarkHeight = 640;
@@ -63,7 +63,7 @@ const dither = await getImage({ src: ditherMask, format: "webp", quality: 85 });
 <style>
   @font-face {
     font-family: "Poppins";
-    src: url("../assets/fonts/poppins-700.woff2") format("woff2");
+    src: url("../../assets/fonts/poppins-700.woff2") format("woff2");
     font-style: normal;
     font-weight: 700;
     font-display: swap;

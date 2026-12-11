@@ -549,7 +549,7 @@ is centered below them. The title uses solid palette colors, followed by the
 approved tagline and one Learn more link to the documentation. Product-page heroes keep
 their existing presentation.
 
-The homepage uses one [ProjectCard.astro](src/components/ProjectCard.astro) for
+The homepage uses one [ProjectCard.astro](src/components/home/ProjectCard.astro) for
 the five explicit project descriptions. Palette roles select each surface;
 the collection owns its responsive columns. Cards have natural content height
 and align actions within desktop rows. Aqueous and Pearl retain their overview
@@ -662,13 +662,13 @@ subscription attribution and trademark notice.
 ## Release checksum
 
 [consts.ts](src/consts.ts) keeps the ISO URL and its checksum-file URL. No digest
-is stored in the repository. [DevarioShowcase.astro](src/components/DevarioShowcase.astro)
-passes the checksum-file URL to [CopyChecksum.astro](src/components/CopyChecksum.astro),
+is stored in the repository. [DevarioShowcase.astro](src/components/home/DevarioShowcase.astro)
+passes the checksum-file URL to [CopyChecksum.astro](src/components/home/CopyChecksum.astro),
 which fetches and parses that file at build time, so each build publishes the
 digest the mirror serves. Rebuild the site after publishing a new ISO.
 No download size is displayed without verified metadata.
 
-[CopyChecksum.astro](src/components/CopyChecksum.astro) copies the digest through
+[CopyChecksum.astro](src/components/home/CopyChecksum.astro) copies the digest through
 the browser clipboard API and reports success only after the write succeeds.
 Its status region exists before the action and does not take focus. There is
 no separate checksum-file link in the homepage card. The digest itself becomes
