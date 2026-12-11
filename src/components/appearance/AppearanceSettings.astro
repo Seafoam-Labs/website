@@ -1,7 +1,7 @@
 ---
 import { Icon } from "@astrojs/starlight/components";
-import themeIcon from "../assets/icons/starfish-pearl.svg";
-import PreferenceOptions from "./PreferenceOptions.astro";
+import themeIcon from "../../assets/icons/starfish-pearl.svg";
+import AppearanceForm from "./AppearanceForm.astro";
 
 interface Props {
   location?: "site-footer" | "docs-footer" | "docs-drawer";
@@ -16,7 +16,7 @@ const { location = "site-footer" } = Astro.props;
   hidden
 >
   {location === "docs-drawer" ? (
-    <PreferenceOptions drawer />
+    <AppearanceForm drawer />
   ) : (
     <details>
       <summary>
@@ -29,7 +29,7 @@ const { location = "site-footer" } = Astro.props;
         <Icon name="down-caret" size="1.25rem" class="preference-chevron" />
       </summary>
       <div class="preference-panel" popover="manual" tabindex="-1">
-        <PreferenceOptions />
+        <AppearanceForm />
       </div>
     </details>
   )}
@@ -37,7 +37,7 @@ const { location = "site-footer" } = Astro.props;
 </site-preferences>
 
 <script>
-  class SitePreferences extends HTMLElement {
+  class AppearanceSettings extends HTMLElement {
     connectedCallback() {
       const options = this.querySelector("form");
       if (!options) return;
@@ -219,7 +219,7 @@ const { location = "site-footer" } = Astro.props;
     }
   }
 
-  customElements.define("site-preferences", SitePreferences);
+  customElements.define("site-preferences", AppearanceSettings);
 </script>
 
 <style>

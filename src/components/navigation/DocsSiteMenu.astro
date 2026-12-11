@@ -8,7 +8,7 @@ import AqueousIcon from "../../assets/icons/docs-navigation/aqueous.svg";
 import PearlIcon from "../../assets/icons/docs-navigation/pearl.svg";
 import PoriIcon from "../../assets/icons/docs-navigation/pori.svg";
 import ThemeIcon from "../../assets/icons/starfish-pearl.svg";
-import SitePreferences from "../SitePreferences.astro";
+import AppearanceSettings from "../appearance/AppearanceSettings.astro";
 import MainSiteLink from "./MainSiteLink.astro";
 import MenuLink from "./MenuLink.astro";
 import { docsHomeHref, projectPages } from "../../data/navigation";
@@ -114,7 +114,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
           </button>
           <h2 id="docs-menu-theme-title">Theme</h2>
         </div>
-        <SitePreferences location="docs-drawer" />
+        <AppearanceSettings location="docs-drawer" />
       </section>
     </div>
   </div>

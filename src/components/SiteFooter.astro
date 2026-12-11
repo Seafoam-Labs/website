@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import SitePreferences from "./SitePreferences.astro";
+import AppearanceSettings from "./appearance/AppearanceSettings.astro";
 import shellheart from "../assets/images/shellheart-small.webp";
 import jetbrains from "../assets/icons/jetbrains.svg";
 import jetbrainsWhite from "../assets/icons/jetbrains-white.svg";
@@ -116,7 +116,7 @@ import cdn77White from "../assets/icons/cdn77-white.svg";
     <div class="footer-utilities">
       <p class="footer-copyright">© {new Date().getFullYear()} Seafoam Labs</p>
       <div class="footer-preferences">
-        <SitePreferences />
+        <AppearanceSettings />
       </div>
     </div>
   </div>

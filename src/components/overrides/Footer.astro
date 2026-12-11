@@ -3,7 +3,7 @@ import Default from "@astrojs/starlight/components/Footer.astro";
 import { Icon } from "@astrojs/starlight/components";
 import config from "virtual:starlight/user-config";
 import { docsHomeHref, projectPages, sitePages } from "../../data/navigation";
-import SitePreferences from "../SitePreferences.astro";
+import AppearanceSettings from "../appearance/AppearanceSettings.astro";
 
 const { hasSidebar, siteTitle } = Astro.locals.starlightRoute;
 const socials = ["github", "patreon", "fluxer"]
@@ -63,7 +63,7 @@ const groups = [
       <p>
         © {new Date().getFullYear()} {siteTitle}
       </p>
-      <SitePreferences location="docs-footer" />
+      <AppearanceSettings location="docs-footer" />
     </div>
   </div>
 )}

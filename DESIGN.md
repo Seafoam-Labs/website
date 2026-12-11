@@ -32,7 +32,7 @@ feedback that does not take focus.
 values to both the provider and controls.
 [ThemeProvider.astro](src/components/overrides/ThemeProvider.astro) restores
 preferences before first paint and owns state updates, persistence, and system
-theme changes. [SitePreferences.astro](src/components/SitePreferences.astro)
+theme changes. [AppearanceSettings.astro](src/components/appearance/AppearanceSettings.astro)
 shares the native radio groups between the drawer and the footer. Each form owns
 its own groups, so arrow keys stay in the visible view. Both reflect the same
 selection when the viewport changes. The footer disclosure uses a native
