@@ -76,7 +76,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
         <p class="docs-projects-label" id="docs-menu-projects">
           Projects
         </p>
-        <ul class="site-links" aria-labelledby="docs-menu-projects">
+        <ul class="sf-menu-list" aria-labelledby="docs-menu-projects">
           {projectPages.map(({ href, label }) => {
             const ProjectIcon = projectIcons[href];
             return (
@@ -216,14 +216,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
 </script>
 
 <style>
-  .site-links {
-    display: grid;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
   .site-menu-divider {
     margin: 0.75rem 0;
     border: 0;

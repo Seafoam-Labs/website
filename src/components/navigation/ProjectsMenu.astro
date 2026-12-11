@@ -19,7 +19,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     )}
     <Icon name="down-caret" size="32px" />
   </span>
-  <ul class="projects-list">
+  <ul class="sf-menu-list">
     {projectPages.map(({ href, label, description }) => (
       <li>
         <MenuLink {href} {label} {description} current={href === currentPath} />
@@ -45,13 +45,5 @@ const currentPath = Astro.url.pathname.endsWith("/")
     .projects-trigger
     :global(svg) {
     transform: rotate(180deg);
-  }
-
-  .projects-list {
-    display: grid;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 </style>
