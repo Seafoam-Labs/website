@@ -23,26 +23,33 @@ exceeded`. Export a token with `Contents: read` to raise the cap to 5,000 per ho
 GH_API_TOKEN=$(gh auth token) pnpm run build
 ```
 
-## Project Structure
-
-Inside of the project, you'll see the following folders and files:
+## Project structure
 
 ```text
-.
-├─ public/
-├─ src/
-│  ├─ assets/
-│  ├─ content/
-│  │  ├─ docs/
-│  │  └─ news/
-│  ├─ pages/
-│  └─ content.config.ts
-├─ astro.config.mjs
-├─ eslint.config.mjs
-├─ prettier.config.mjs
-├─ package.json
-└─ tsconfig.json
+public/                 Static files served at their public paths
+src/
+├─ assets/              Images, fonts and icons imported by the site
+├─ components/
+│  ├─ appearance/       Appearance settings and the shared radio form
+│  ├─ docs/             Guide components and the legacy scheduler redirect
+│  │  └─ reader/        Breadcrumb, sidebar controls, outline and Back to top
+│  ├─ home/             Devario showcase, checksum control and project cards
+│  ├─ navigation/       Site menus, links and disclosures
+│  ├─ overrides/        Starlight extension points registered in astro.config.mjs
+│  ├─ search/           Search results and the Pagefind initializer
+│  └─ SiteFooter.astro  Footer for standalone pages
+├─ config/              Feature flags
+├─ content/             Published guides, blog articles and feed entries
+├─ data/                Site navigation, appearance choices, team and release data
+├─ layouts/             Layout shared by the Aqueous TOML reference routes
+├─ loaders/             Loaders for remote content
+├─ pages/               Custom page routes and the RSS endpoint
+├─ styles/              Shared controls, search, Docs reader and theme styles
+├─ utils/               Shared logic for dates, checksums, scrolling and Docs locations
+└─ content.config.ts    Content collections and their schemas
 ```
+
+Place custom routes in `src/pages/` and images that Astro processes in `src/assets/`.
 
 Starlight looks for `.md` or `.mdx` files in the `src/content/docs/` directory. Each file is exposed as a route based on
 its file name.
@@ -60,7 +67,14 @@ Images can be added to `src/assets/` and embedded in Markdown with a relative li
 When styling components, prefer to use the theme variables from
 [Starlight's `props.css`](https://github.com/withastro/starlight/blob/main/packages/starlight/style/props.css) instead
 of Tailwind CSS classes whenever possible. This helps maintain consistency with the design scheme.
+
 See [DESIGN.md](DESIGN.md) for palettes, typography, and appearance controls.
+
+Keep component styles in a scoped Astro style block. 
+The large header stylesheet sits beside [Header.astro](src/components/overrides/Header.astro) and is imported by its scoped block.
+The [global stylesheet](src/styles/global.css) is Starlight’s `customCss` entry and imports the palettes and shared controls. 
+The page frame imports the Docs reader styles. 
+Both search components import the shared search styles.
 
 **Conceptual Note:** There is a separation between "content" (Markdown files in `src/content/`) and "pages" (Astro
 components in `src/pages/`). Content is for writing documentation, blog and RSS updates, while pages are for
