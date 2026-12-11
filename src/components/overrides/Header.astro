@@ -8,7 +8,7 @@ import MainSiteLink from "../navigation/MainSiteLink.astro";
 import ProjectsMenu from "../navigation/ProjectsMenu.astro";
 import DocsSiteMenu from "../navigation/DocsSiteMenu.astro";
 import SiteMenu from "../navigation/SiteMenu.astro";
-import WikiReaderNavigation from "../docs/WikiReaderNavigation.astro";
+import ReaderBreadcrumbButton from "../docs/reader/ReaderBreadcrumbButton.astro";
 import {
   docsHomeHref,
   docsProjectsHref,
@@ -104,7 +104,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     {config.isMultilingual && <LanguageSelect />}
   </nav>
 </div>
-{hasSidebar && <WikiReaderNavigation />}
+{hasSidebar && <ReaderBreadcrumbButton />}
 
 <script>
   import { docsProjectsHref } from "../../data/navigation";

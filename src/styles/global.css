@@ -5,6 +5,7 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./themes/classic.css";
 @import "./themes/sea-glass.css";
+@source "../components/docs/reader/BackToTop.astro";
 
 /* Explicit preferences take precedence; without JavaScript, utilities follow the device. */
 @custom-variant dark {

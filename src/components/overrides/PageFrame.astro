@@ -3,7 +3,7 @@ import Default from "@astrojs/starlight/components/PageFrame.astro";
 import { parse } from "ultrahtml";
 import { querySelectorAll } from "ultrahtml/selector";
 import SiteFooter from "../SiteFooter.astro";
-import WikiGuideBranch from "../docs/WikiGuideBranch.astro";
+import CurrentGuideBranch from "../docs/reader/CurrentGuideBranch.astro";
 import { wikiLocation } from "../../utils/wiki-path";
 
 const route = Astro.locals.starlightRoute;
@@ -28,14 +28,14 @@ const end = link ? link.loc[1].end : 0;
       <>
         <Fragment set:html={sidebar.slice(0, anchor.isCurrent ? start : end)} />
         {anchor.isCurrent ? (
-          <WikiGuideBranch
+          <CurrentGuideBranch
             title={label}
             originalLink={sidebar.slice(start, end)}
           />
         ) : (
           <ul class="wiki-current-branch">
             <li>
-              <WikiGuideBranch title={label} />
+              <CurrentGuideBranch title={label} />
             </li>
           </ul>
         )}

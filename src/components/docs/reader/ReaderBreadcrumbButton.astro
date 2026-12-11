@@ -1,7 +1,7 @@
 ---
 import { Icon } from "@astrojs/starlight/components";
-import { wikiLocation } from "../../utils/wiki-path";
-import "../../styles/wiki-reader.css";
+import { wikiLocation } from "../../../utils/wiki-path";
+import "../../../styles/wiki-reader.css";
 
 const { path } = wikiLocation(Astro.locals.starlightRoute, Astro.url.pathname);
 ---
