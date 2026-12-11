@@ -347,7 +347,7 @@ and full-results link. A long summary can scroll within the available height.
 Focus moves to the full-results link if resizing hides a focused preview result.
 
 [The search route](src/pages/search/index.astro) uses the ordinary Starlight
-shell and [SearchPage.astro](src/components/search/SearchPage.astro) for results
+shell and [SearchResults.astro](src/components/search/SearchResults.astro) for results
 in the document flow. It includes section matches and loads ten pages at a time;
 Pagefind's Load more button exposes additional matches. Queries initialize from
 the URL, and edits replace the current query parameter without creating a browser
@@ -356,7 +356,7 @@ Its header search icon and Control/Command+K focus the page's field instead of
 opening a second search interface. The field's clear button uses the header's X
 icon, retains an accessible label, and returns focus to the field after clearing.
 
-Both presentations share [the Pagefind initializer](src/utils/pagefind.ts) and
+Both presentations share [the Pagefind initializer](src/components/search/pagefind.ts) and
 [search styles](src/styles/search.css), retaining translations and result URL
 handling. The initializer waits for search metadata and WASM before running a query.
 Desktop Docs accepts text in its native field while the index loads and transfers the query and caret
