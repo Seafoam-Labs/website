@@ -1,84 +1,38 @@
 ---
-import { Icon } from "@astrojs/starlight/components";
+import SidebarResizer from "../docs/reader/SidebarResizer.astro";
 ---
 
 <button
   type="button"
+  class="drawer-dismiss-area"
   popovertarget="starlight__sidebar"
-  class="docs-menu-toggle sf-nav-link"
->
-  <Icon name="bars" class="open-docs" size="1.25rem" />
-  <Icon name="close" class="close-docs" size="1.25rem" />
-  <span>Documentation</span>
-</button>
+  popovertargetaction="hide"
+  aria-label="Dismiss Docs navigation"
+  tabindex="-1"
+/>
+<SidebarResizer />
 
 <style>
-  .docs-menu-toggle {
-    position: fixed;
-    inset-block-start: calc(
-      var(--sl-nav-height) - var(--sf-docs-control-height, 44px) - 16px
-    );
-    inset-inline-start: max(16px, env(safe-area-inset-left));
-    z-index: var(--sl-z-index-navbar);
-    box-sizing: border-box;
-    max-inline-size: calc(
-      100% - max(16px, env(safe-area-inset-left)) -
-        max(16px, env(safe-area-inset-right))
-    );
-    gap: 8px;
-    padding: 8px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--sf-canvas);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .docs-menu-toggle :global(svg) {
-    flex: none;
-    inline-size: 20px;
-    block-size: 20px;
-  }
-
-  .docs-menu-toggle:has(~ :popover-open) {
-    background: var(--sf-action);
-    color: var(--sf-on-action);
-  }
-
-  .docs-menu-toggle:has(~ :popover-open) :global(.open-docs),
-  .docs-menu-toggle:not(:has(~ :popover-open)) :global(.close-docs) {
+  .drawer-dismiss-area {
     display: none;
   }
-
-  @media (min-width: 50rem), print {
-    .docs-menu-toggle {
-      display: none;
+  @media screen and (width < 62rem) {
+    /* A native hide button consumes the complete touch activation, even without scripts. */
+    .drawer-dismiss-area:has(~ :global(.sidebar-pane:popover-open)) {
+      display: block;
+      position: fixed;
+      inset: 0;
+      z-index: calc(var(--sl-z-index-navbar) + 1);
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
     }
-  }
-
-  @media (scripting: none) {
-    .docs-menu-toggle {
-      position: static;
-      margin: 8px 16px 16px;
-    }
-  }
-
-  @media (max-height: 32rem) and (scripting: enabled) {
-    .docs-menu-toggle {
-      position: absolute;
-    }
-  }
-</style>
-
-<style is:global>
-  body:has(#starlight__sidebar:popover-open) {
-    overflow: hidden;
-  }
-
-  @media (min-width: 50rem) {
-    body:has(#starlight__sidebar:popover-open) {
-      overflow: auto;
+    :global(
+      body:has(#starlight__sidebar:is(:popover-open, [data-sliding-out]))
+    ) {
+      overflow: hidden;
     }
   }
 </style>

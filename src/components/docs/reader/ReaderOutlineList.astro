@@ -1,0 +1,24 @@
+---
+import type { StarlightRouteData } from "@astrojs/starlight/route-data";
+
+interface Props {
+  items: NonNullable<StarlightRouteData["toc"]>["items"];
+  label?: string;
+}
+const { items, label } = Astro.props;
+// Starlight can place real subsections under its generated article-title entry.
+const sections = items.flatMap((item) =>
+  item.slug === "_top" ? item.children : [item],
+);
+---
+
+{sections.length > 0 && (
+  <ul class={label ? "docs-guide-sections" : undefined} aria-label={label}>
+    {sections.map((item) => (
+      <li>
+        <a href={`#${item.slug}`}>{item.text}</a>
+        {item.children.length > 0 && <Astro.self items={item.children} />}
+      </li>
+    ))}
+  </ul>
+)}

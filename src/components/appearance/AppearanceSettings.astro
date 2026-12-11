@@ -1,0 +1,331 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+import themeIcon from "../../assets/icons/starfish-pearl.svg";
+import AppearanceForm from "./AppearanceForm.astro";
+
+interface Props {
+  location?: "site-footer" | "docs-footer" | "docs-drawer";
+}
+
+const { location = "site-footer" } = Astro.props;
+---
+
+<site-preferences
+  data-location={location}
+  tabindex={location === "docs-drawer" ? -1 : undefined}
+  hidden
+>
+  {location === "docs-drawer" ? (
+    <AppearanceForm drawer />
+  ) : (
+    <details>
+      <summary>
+        <span
+          class="preference-icon"
+          style={{ "--preference-icon": `url("${themeIcon.src}")` }}
+          aria-hidden="true"
+        ></span>
+        <span>Appearance</span>
+        <Icon name="down-caret" size="1.25rem" class="preference-chevron" />
+      </summary>
+      <div class="preference-panel" popover="manual" tabindex="-1">
+        <AppearanceForm />
+      </div>
+    </details>
+  )}
+  <p class="preference-status" role="status" aria-atomic="true"></p>
+</site-preferences>
+
+<script>
+  class AppearanceSettings extends HTMLElement {
+    connectedCallback() {
+      const options = this.querySelector("form");
+      if (!options) return;
+      const root = document.documentElement;
+      for (const input of options.querySelectorAll("input")) {
+        const selected =
+          input.name === "appearance"
+            ? root.dataset.appearance
+            : root.dataset.palette;
+        input.checked = input.value === selected;
+      }
+
+      // Native radio keys can move focus in WebKit without matching :focus-visible.
+      options.addEventListener("keydown", ({ key }) => {
+        if (key.startsWith("Arrow") || key === " ")
+          options.setAttribute("data-radio-keyboard", "");
+      });
+      const clearKeyboardFallback = () =>
+        options.removeAttribute("data-radio-keyboard");
+      options.addEventListener("mousedown", ({ button, target }) => {
+        if (button !== 0) return;
+        clearKeyboardFallback();
+        // A primary press on the focused radio can retain its keyboard ring.
+        // Let native mouse focus choose the indicator again, including always-visible focus.
+        if (
+          target instanceof HTMLInputElement &&
+          target.matches(":focus-visible")
+        )
+          target.blur();
+      });
+      options.addEventListener("focusout", ({ relatedTarget }) => {
+        if (!(relatedTarget instanceof Node && options.contains(relatedTarget)))
+          clearKeyboardFallback();
+      });
+
+      if (this.dataset.location === "docs-drawer") {
+        this.hidden = false;
+        return;
+      }
+
+      const disclosure = this.querySelector("details");
+      const trigger = this.querySelector("summary");
+      const panel = this.querySelector<HTMLElement>(".preference-panel");
+      if (!disclosure || !trigger || !panel) return;
+
+      const closeDisclosure = (restoreFocus = false) => {
+        disclosure.open = false;
+        if (restoreFocus) trigger.focus();
+      };
+
+      const positionPanel = () => {
+        const viewport = window.visualViewport;
+        const viewportTop = viewport?.offsetTop ?? 0;
+        const viewportLeft = viewport?.offsetLeft ?? 0;
+        const viewportHeight = viewport?.height ?? window.innerHeight;
+        const viewportWidth = viewport?.width ?? window.innerWidth;
+        const triggerBounds = trigger.getBoundingClientRect();
+        const gutter = 24;
+        const gap = 12;
+        const topEdge = viewportTop + gutter;
+        const bottomEdge = viewportTop + viewportHeight - gutter;
+        const spaceAbove = triggerBounds.top - topEdge - gap;
+        const spaceBelow = bottomEdge - triggerBounds.bottom - gap;
+        // Footer menus prefer opening upward; use the roomier side on a short viewport.
+        const openAbove = spaceAbove >= spaceBelow;
+        const availableHeight = Math.min(
+          bottomEdge - topEdge,
+          openAbove ? spaceAbove : spaceBelow,
+        );
+        panel.style.maxHeight = `${Math.max(0, availableHeight)}px`;
+        panel.style.maxWidth = `${viewportWidth - gutter * 2}px`;
+        const panelBounds = panel.getBoundingClientRect();
+        const left = Math.max(
+          viewportLeft + gutter,
+          Math.min(
+            triggerBounds.right - panelBounds.width,
+            viewportLeft + viewportWidth - panelBounds.width - gutter,
+          ),
+        );
+        const top = openAbove
+          ? triggerBounds.top - gap - panelBounds.height
+          : triggerBounds.bottom + gap;
+        panel.style.left = `${left}px`;
+        // Reflow can move the trigger outside the viewport while a radio still has focus.
+        panel.style.top = `${Math.max(topEdge, Math.min(top, bottomEdge - panelBounds.height))}px`;
+      };
+
+      // The top layer lets the footer menu escape Starlight's isolated content pane.
+      disclosure.addEventListener("toggle", () => {
+        if (disclosure.open) {
+          panel.showPopover();
+          positionPanel();
+        } else {
+          panel.hidePopover();
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && disclosure.open) {
+          event.preventDefault();
+          closeDisclosure(true);
+        }
+      });
+
+      document.addEventListener("pointerdown", (event) => {
+        if (
+          disclosure.open &&
+          event.target instanceof Node &&
+          !disclosure.contains(event.target)
+        ) {
+          closeDisclosure();
+        }
+      });
+
+      this.addEventListener("focusout", (event) => {
+        // Label clicks can briefly blur the trigger before focusing their radio.
+        if (
+          disclosure.open &&
+          event.relatedTarget instanceof Node &&
+          !disclosure.contains(event.relatedTarget)
+        ) {
+          closeDisclosure();
+        }
+      });
+
+      // Tabbing into browser chrome leaves the document without a related focus target.
+      window.addEventListener("blur", () => closeDisclosure());
+
+      const repositionOpenPanel = () => {
+        if (disclosure.open) positionPanel();
+      };
+      const revealFocusedOption = () => {
+        // The label paints the focus ring. A native radio scrolls only its own small circle into view.
+        const radio = panel.querySelector("input:focus");
+        const label = radio?.closest("label");
+        if (!radio || !label) return;
+        const labelBounds = label.getBoundingClientRect();
+        const target =
+          labelBounds.height <= panel.clientHeight
+            ? labelBounds
+            : radio.getBoundingClientRect();
+        const panelBounds = panel.getBoundingClientRect();
+        const visibleTop = panelBounds.top + panel.clientTop;
+        const visibleBottom = panelBounds.bottom - panel.clientTop;
+        // Scroll offsets can round to whole pixels while the panel edge is fractional.
+        if (target.top < visibleTop)
+          panel.scrollTop -= Math.ceil(visibleTop - target.top);
+        else if (target.bottom > visibleBottom)
+          panel.scrollTop += Math.ceil(target.bottom - visibleBottom);
+      };
+      panel.addEventListener("focusin", revealFocusedOption);
+      const resizeOpenPanel = () => {
+        if (!disclosure.open) return;
+        positionPanel();
+        revealFocusedOption();
+      };
+      window.addEventListener("resize", resizeOpenPanel);
+      window.addEventListener("scroll", repositionOpenPanel, { passive: true });
+      window.visualViewport?.addEventListener("resize", resizeOpenPanel);
+      window.visualViewport?.addEventListener("scroll", repositionOpenPanel);
+      if (this.dataset.location === "docs-footer") {
+        const compact = window.matchMedia("(width < 62rem)");
+        const updateLocation = () => {
+          if (compact.matches) {
+            if (this.contains(document.activeElement)) {
+              document
+                .querySelector<HTMLElement>(".docs-menu-trigger")
+                ?.focus({ preventScroll: true });
+            }
+            closeDisclosure();
+          }
+          this.hidden = compact.matches;
+        };
+        compact.addEventListener("change", updateLocation);
+        updateLocation();
+      } else {
+        this.hidden = false;
+      }
+    }
+  }
+
+  customElements.define("site-preferences", AppearanceSettings);
+</script>
+
+<style>
+  site-preferences:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block: 1rem;
+    color: var(--sf-text);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-width: max(44px, 2.75rem);
+    min-height: max(44px, 2.75rem);
+    padding: 0.625rem 1rem;
+    border: 1.5px solid currentColor;
+    border-radius: 1rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .preference-icon,
+  summary :global(.preference-chevron) {
+    flex-shrink: 0;
+  }
+
+  details[open] > summary :global(.preference-chevron) {
+    transform: rotate(180deg);
+  }
+
+  summary:hover,
+  details[open] > summary {
+    color: var(--sf-on-action);
+    background: var(--sf-action);
+  }
+
+  summary:active {
+    background: var(--sf-action-pressed);
+    color: var(--sf-on-action);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    summary {
+      transition:
+        background-color 140ms ease-out,
+        color 140ms ease-out;
+    }
+
+    summary:active {
+      transition-duration: 75ms;
+    }
+  }
+
+  summary:focus-visible {
+    outline: 2px solid var(--sf-focus);
+    outline-offset: 3px;
+  }
+
+  .preference-icon {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+    background-color: currentColor;
+    mask: var(--preference-icon) center / contain no-repeat;
+    mask-mode: alpha;
+  }
+
+  .preference-panel {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: 22.5rem;
+    max-width: calc(100vw - 3rem);
+    padding: 1rem min(1rem, 4vw);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1.5px solid var(--sf-boundary);
+    border-radius: 1.5rem;
+    background: var(--sf-surface);
+    color: var(--sf-text);
+  }
+
+  @media (forced-colors: active) {
+    .preference-icon {
+      forced-color-adjust: none;
+      background-color: ButtonText;
+    }
+  }
+
+  .preference-status {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--sf-text-muted);
+    max-width: 30ch;
+  }
+</style>

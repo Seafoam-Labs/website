@@ -1,5 +1,8 @@
+export const docsHomeHref = "/welcome/";
+export const docsProjectsHref = `${docsHomeHref}#projects`;
+
 export const sitePages = [
-  { label: "Wiki", href: "/welcome/" },
+  { label: "Docs", href: docsHomeHref },
   { label: "Blog", href: "/blog/" },
   { label: "About", href: "/about/" },
 ];
@@ -35,4 +38,4 @@ export const projectPages = [
     description: "Persistent Linux mounts",
     href: "/pori/overview/",
   },
-];
+] as const;

@@ -28,6 +28,10 @@ export default defineConfig(
     },
   },
   astro.configs["flat/recommended"],
+  {
+    files: ["tests/browser/*.mjs"],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
   // `client-side-ts` extracts <script> tags from Astro components.
   {
     files: ["**/*.astro"],

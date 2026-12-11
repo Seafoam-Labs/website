@@ -1,0 +1,592 @@
+/* A documentation route has one switch between the reader and its full desktop navigation. */
+.reader-breadcrumbs,
+.docs-guide-sections,
+.wiki-current-branch,
+.wiki-guide-position {
+  display: none;
+}
+
+@media screen {
+  :root[data-has-sidebar] {
+    --sf-reader-paper: light-dark(
+      var(--sf-canvas, white),
+      var(--sf-canvas, black)
+    );
+    --sf-reader-nav-hover: color-mix(
+      in srgb,
+      var(--sf-text) 6%,
+      var(--sf-canvas)
+    );
+    --sf-reader-nav-current: color-mix(
+      in srgb,
+      var(--sf-link) 10%,
+      var(--sf-canvas)
+    );
+    --sf-reader-rule: color-mix(
+      in srgb,
+      var(--sf-boundary) 26%,
+      var(--sf-reader-paper)
+    );
+  }
+  /* Article scroll padding must not move the reader when a masthead selection changes. */
+  :root[data-has-sidebar]:has(site-search input:focus) {
+    scroll-padding-block-start: 0;
+  }
+  .sidebar-pane .top-level {
+    /* Both Starlight's branches and the reader's section lists use this guide. */
+    --sl-color-hairline-light: color-mix(
+      in srgb,
+      var(--sf-boundary) 33%,
+      var(--sf-canvas)
+    );
+    font-size: 1rem;
+    line-height: 1.4;
+
+    > li + li {
+      margin-block-start: 0.75rem;
+    }
+    :is(a, summary):not(:where(.docs-guide-sections a)) {
+      display: flex;
+      align-items: center;
+      min-block-size: 2rem;
+      border-radius: 0.4375rem;
+      color: var(--sf-text-muted);
+      font-size: inherit;
+      line-height: inherit;
+    }
+    @media (hover: hover) {
+      :is(a, summary):hover {
+        background-color: var(--sf-reader-nav-hover);
+        &:not(:where(.docs-guide-sections a)) {
+          color: var(--sf-text);
+        }
+      }
+    }
+    a.large {
+      font-weight: 400;
+    }
+    summary {
+      padding-block: 0.2rem;
+      font-weight: 500;
+    }
+    summary .large {
+      color: inherit;
+      font: inherit;
+    }
+    > li > details > summary {
+      color: var(--sf-text);
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+    a[aria-current="page"] {
+      background-color: var(--sf-reader-nav-current);
+      color: var(--sf-link);
+      font-weight: 600;
+    }
+    :is(a, summary):focus-visible,
+    noscript:focus-within + a {
+      outline: 2px solid var(--sf-focus);
+      outline-offset: -2px;
+    }
+    @media (width >= 62rem) {
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+
+      > li + li {
+        margin-block-start: 1.25rem;
+      }
+      > li > details > summary {
+        font-size: 1rem;
+        line-height: 1.375rem;
+      }
+      details[open] > ul {
+        margin-block-start: 0.25rem;
+      }
+    }
+    @media (forced-colors: active) {
+      --sf-focus: Highlight;
+
+      a[aria-current="page"] {
+        text-decoration: underline;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .caret {
+        transition: none;
+      }
+    }
+  }
+}
+
+@media screen and (width >= 62rem) {
+  .header-content[data-docs] {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 1px solid var(--sf-reader-rule);
+      pointer-events: none;
+    }
+  }
+  :root[data-has-sidebar] {
+    --sl-mobile-toc-height: 0rem;
+    --sf-docs-sidebar-min-width: min(12rem, 20vw);
+    --sf-docs-sidebar-max-width: min(32rem, 36vw);
+    --sf-docs-rail-default: min(24vw, clamp(14rem, calc(20vw + 1.6rem), 16rem));
+    --sl-sidebar-width: clamp(
+      var(--sf-docs-sidebar-min-width),
+      var(--sf-docs-nav-width, var(--sf-docs-rail-default)),
+      var(--sf-docs-sidebar-max-width)
+    );
+    --sl-content-pad-x: clamp(1.25rem, calc(15vw - 8rem), 3rem);
+    scroll-padding-block-start: calc(var(--sl-nav-height) + 1.5em);
+  }
+  :root[data-has-sidebar] .page > .header {
+    position: fixed;
+  }
+  :root[data-has-sidebar] .page > .main-frame {
+    padding-block-start: var(--sl-nav-height);
+  }
+  :root[data-has-sidebar] .page > .sidebar .sidebar-pane {
+    inset-block: var(--sl-nav-height) 0;
+    min-inline-size: var(--sf-docs-sidebar-min-width);
+    max-inline-size: var(--sf-docs-sidebar-max-width);
+    scroll-padding-block: 8px;
+  }
+  :root[data-has-sidebar] main .content-panel:first-child h1 {
+    margin-block-start: 1.5rem;
+  }
+  /* The index keeps its own width when the reader resizes the guide tree. */
+  :root[data-has-sidebar] .main-frame > :has(> .right-sidebar-container) {
+    --sl-content-margin-inline: auto 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max(
+        var(--sf-docs-rail-default),
+        calc((100% + var(--sl-sidebar-width) - var(--sl-content-width)) / 2)
+      );
+  }
+  :root[data-has-sidebar] .main-pane {
+    grid-area: 1 / 1;
+    width: auto;
+    min-width: 0;
+  }
+  :root[data-has-sidebar] main .content-panel > .sl-container {
+    margin-inline: var(--sl-content-margin-inline, auto);
+  }
+  :root[data-has-sidebar] .right-sidebar-container {
+    grid-area: 1 / 2;
+    width: auto;
+    min-width: 0;
+    margin-inline-start: 0;
+  }
+  :root[data-has-sidebar] .right-sidebar {
+    position: sticky;
+    top: var(--sl-nav-height);
+    height: calc(100dvh - var(--sl-nav-height));
+    width: 100%;
+    padding-top: 0;
+    border-inline-start: 0;
+    overflow-y: auto;
+    scroll-padding-block-start: 8px;
+  }
+  :root[data-has-sidebar] .right-sidebar-panel {
+    display: block;
+  }
+  :root[data-has-sidebar] .right-sidebar-panel > .sl-container {
+    width: auto;
+    max-width: calc(var(--sf-docs-rail-default) - 2 * var(--sl-sidebar-pad-x));
+  }
+  /* Without a height observer, let the grid reserve the masthead's actual wrapped height. */
+  @media (scripting: none) {
+    :root[data-has-sidebar] .page {
+      display: grid;
+      grid-template: auto minmax(0, 1fr) / var(--sl-sidebar-width) minmax(
+          0,
+          1fr
+        );
+      height: 100dvh;
+      min-height: 0;
+    }
+    :root[data-has-sidebar] .page > .header {
+      position: static;
+      grid-column: 1 / -1;
+    }
+    .header-content[data-docs] .docs-projects-menu .disclosure-panel {
+      position: absolute;
+      inset-block-start: 100%;
+      inset-inline-end: max(1rem, env(safe-area-inset-right));
+      max-block-size: calc(100dvh - 100% - 8px);
+      margin-block-start: 0;
+      overflow-y: auto;
+    }
+    :root[data-has-sidebar] .page > .sidebar {
+      min-height: 0;
+    }
+    :root[data-has-sidebar] .page > .sidebar .sidebar-pane {
+      position: static;
+      height: 100%;
+      width: 100%;
+      margin: 0;
+    }
+    :root[data-has-sidebar] .page > .main-frame {
+      container-type: size;
+      padding-block-start: 0;
+      padding-inline-start: 0;
+      overflow-y: auto;
+      scroll-padding-block-start: 1.5rem;
+    }
+    :root[data-has-sidebar] .right-sidebar {
+      top: 0;
+      height: 100cqb;
+    }
+  }
+}
+
+@media screen and (width < 62rem) {
+  :root[data-has-sidebar] {
+    --sl-text-h3: var(--sl-text-2xl);
+    --sf-drawer-scrim: rgb(17 26 24 / 40%);
+    --sf-drawer-motion: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    --sl-text-h4: var(--sl-text-xl);
+    --sf-reader-gutter: clamp(1rem, calc(7.5% - 0.3125rem), 1.5rem);
+    --sl-color-bg: var(--sf-reader-paper);
+    --sl-content-pad-x: max(
+      var(--sf-reader-gutter),
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+    --sl-mobile-toc-height: 0px;
+    scroll-padding-block-start: calc(var(--sl-nav-height) + 1rem);
+  }
+  :root[data-has-sidebar] .header-content[data-docs] {
+    position: relative;
+    padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0
+      max(clamp(12px, 4.25%, 16px), env(safe-area-inset-left));
+    background: var(--sf-reader-paper);
+    box-shadow: inset 0 -1px var(--sf-reader-rule);
+  }
+  .header-content[data-docs] .site-header {
+    --sf-navigation-mode: reader;
+    flex-wrap: nowrap;
+    min-block-size: max(56px, 3.5rem);
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .header-content[data-docs] .site-header .site-title {
+    display: flex;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+  }
+  .header-content[data-docs] .site-header > .navigation-disclosure,
+  .header-content[data-docs] .site-menu--leading {
+    display: none;
+  }
+  .header-content[data-docs] .site-header .site-menu--trailing {
+    display: block;
+    flex: none;
+  }
+  .header-content[data-docs] #starlight__search {
+    margin-inline-start: 0.75rem;
+  }
+  /* Below this measure the wordmark and both actions leave too little room for a query. */
+  @container site-navigation (inline-size < 32.5rem) {
+    .header-content[data-docs] .site-header[data-search-open] {
+      display: grid;
+      grid-template:
+        "brand submit menu" minmax(max(56px, 3.5rem), auto)
+        "field field field" auto / minmax(0, 1fr) auto auto;
+      row-gap: 0;
+      padding-block-end: 0.5rem;
+
+      .site-title {
+        grid-area: brand;
+        justify-self: start;
+        max-inline-size: 100%;
+      }
+      .site-menu--trailing {
+        grid-area: menu;
+      }
+      .header-search,
+      site-search,
+      .search-interface:not([hidden]) {
+        display: contents;
+      }
+      #starlight__search {
+        grid-area: field;
+        margin-inline-start: 0;
+      }
+      [data-search-submit],
+      site-search[data-closing] > [data-search-open] {
+        grid-area: submit;
+      }
+      site-search[data-closing] > [data-search-open] {
+        position: static;
+        transform: none;
+      }
+    }
+  }
+  :root[data-has-sidebar] .main-frame {
+    background: var(--sf-reader-paper);
+  }
+
+  :root[data-has-sidebar] .page > .main-frame {
+    padding-block-start: 0;
+    padding-inline-start: 0;
+  }
+  /* Keep the article's scrollbar space while either enhanced drawer uses the viewport edge. */
+  @media (scripting: enabled), (height <= 32rem) {
+    :root[data-has-sidebar]:not(
+        :has(
+          #starlight__sidebar:is(:popover-open, [data-sliding-out]),
+          #docs-site-menu[open]
+        )
+      ) {
+      scrollbar-gutter: stable;
+    }
+    .page:has(
+        #starlight__sidebar:is(:popover-open, [data-sliding-out]),
+        #docs-site-menu[open]
+      )
+      > :is(.header, .main-frame) {
+      overflow: hidden;
+      scrollbar-gutter: stable;
+    }
+  }
+  @media (height > 32rem) {
+    :root[data-has-sidebar] .page > .header {
+      position: sticky;
+      inset-block-start: 0;
+    }
+  }
+  .reader-breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 1.125rem;
+    width: 100%;
+    min-block-size: max(44px, 2.75rem);
+    padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.5rem
+      max(1rem, env(safe-area-inset-left));
+    border: 0;
+    border-block-end: 1px solid var(--sf-reader-rule);
+    background: var(--sf-reader-paper);
+    color: var(--sf-text-muted);
+    font:
+      500 0.875rem/1.4 var(--sl-font),
+      var(--sl-font-system);
+    text-align: start;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .reader-path,
+  .reader-path-step {
+    display: flex;
+    align-items: baseline;
+    gap: 0.2rem;
+    min-inline-size: 0;
+  }
+  .reader-path {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .reader-breadcrumbs svg {
+    flex: none;
+    align-self: center;
+  }
+  .reader-path-step {
+    overflow-wrap: anywhere;
+  }
+  .reader-path-current {
+    color: var(--sf-text);
+    font-weight: 600;
+  }
+  .reader-breadcrumbs:focus-visible {
+    outline: 2px solid var(--sf-focus);
+    outline-offset: -3px;
+  }
+  @media (hover: hover) {
+    .reader-breadcrumbs:hover .reader-path-current {
+      text-decoration: underline;
+    }
+  }
+  .sidebar-pane :is(.wiki-current-branch, .docs-guide-sections) {
+    display: block;
+  }
+  /* Reader-inserted lists share the guide and inset of Starlight’s nested branches. */
+  .sidebar-pane
+    :is(.wiki-current-branch, .docs-guide-sections, .docs-guide-sections ul) {
+    margin-inline-start: var(--sl-sidebar-item-padding-inline);
+    border-inline-start: 1px solid var(--sl-color-hairline-light);
+    padding-inline-start: var(--sl-sidebar-item-padding-inline);
+    list-style: none;
+  }
+  .sidebar-pane .top-level .wiki-current-guide {
+    padding: 0.3em 0.5rem;
+    line-height: 1.75;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .sidebar-pane .docs-guide-sections {
+    margin-block-start: 0.25rem;
+  }
+  .sidebar-pane li:has(> .docs-guide-sections) {
+    /* Keep the space below the sections inside their parent’s guide. */
+    padding-block-end: 0.5rem;
+  }
+  .docs-guide-sections a {
+    display: block;
+    min-block-size: max(28px, 1.875rem);
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    color: var(--sf-link);
+    font:
+      400 0.9375rem/1.4 var(--sl-font),
+      var(--sl-font-system);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  :root[data-has-sidebar] .main-frame main .content-panel:first-child {
+    padding-block: 1.25rem 0;
+  }
+  :root[data-has-sidebar] main .content-panel > .sl-container {
+    max-inline-size: min(75ch, 44rem);
+    margin-inline: auto;
+  }
+  :root[data-has-sidebar] .main-frame main .content-panel + .content-panel {
+    border: 0;
+    padding-block-start: 0.5rem;
+  }
+  :root[data-has-sidebar] main .content-panel:first-child h1 {
+    margin-block-start: 0.125rem;
+    font-size: 2rem;
+    line-height: 1.19;
+  }
+  :root[data-has-sidebar] .main-frame .sl-markdown-content {
+    font-size: 1rem;
+    line-height: 1.563;
+    overflow-wrap: anywhere;
+  }
+  :root[data-has-sidebar] .main-frame .sl-markdown-content > p:first-child {
+    font-size: 1.0625rem;
+    line-height: 1.5;
+    color: var(--sf-text-muted);
+  }
+  :root[data-has-sidebar] .main-frame .sl-markdown-content h2 {
+    font-size: 1.5625rem;
+    line-height: 1.24;
+  }
+  :root[data-has-sidebar] .main-frame .sl-markdown-content .starlight-aside {
+    padding: 0.9375rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: color-mix(
+      in srgb,
+      var(--sl-color-asides-border) 13%,
+      var(--sf-reader-paper)
+    );
+    color: var(--sf-text);
+    font-size: 0.9625rem;
+    line-height: 1.48;
+  }
+  :root[data-has-sidebar] .main-frame .starlight-aside__title {
+    color: var(--sl-color-asides-text-accent);
+    font-size: 1rem;
+    line-height: 1.3125;
+    overflow-wrap: anywhere;
+  }
+  :root[data-has-sidebar]
+    .main-frame
+    .sl-markdown-content
+    .starlight-aside__content {
+    margin-block-start: 0.5625rem;
+  }
+  :root[data-has-sidebar] .main-frame .sl-markdown-content > .starlight-aside {
+    margin-block-start: 1.5rem;
+  }
+  :root[data-has-sidebar] .main-frame .sl-heading-wrapper + .starlight-aside {
+    margin-block-start: 0.75rem;
+  }
+  :root[data-has-sidebar] .main-frame .expressive-code pre:focus-visible {
+    outline: 2px solid var(--sf-focus);
+    outline-offset: -3px;
+  }
+  :root[data-has-sidebar] .main-frame .sl-markdown-content .sl-heading-wrapper {
+    margin-block-start: 1.875rem;
+  }
+  :root[data-has-sidebar] .main-frame .sl-markdown-content :is(ul, ol) {
+    padding-inline-start: 1.625rem;
+  }
+  :root[data-has-sidebar] .main-frame .sl-markdown-content li + li {
+    margin-block-start: 0.625rem;
+  }
+  :root[data-has-sidebar]
+    .main-frame
+    .sl-markdown-content
+    a:not(.sl-anchor-link) {
+    text-decoration: underline;
+  }
+  @media (height <= 32rem) {
+    :root[data-has-sidebar] {
+      scroll-padding-block-start: 0.5rem;
+    }
+  }
+  :root:has(#docs-site-menu[open]) {
+    overflow: hidden;
+    .page > .main-frame {
+      overflow: hidden;
+    }
+  }
+  @media (scripting: none) {
+    .wiki-guide-position {
+      display: block;
+      height: 0;
+    }
+  }
+  /* A separate scrollport below the actual header avoids estimating a wrapped
+     breadcrumb height for fragment navigation when scripting is disabled. */
+  @media (scripting: none) and (height > 32rem) {
+    :root[data-has-sidebar] .page {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      height: 100dvh;
+      min-height: 0;
+    }
+    :root[data-has-sidebar] .page > .header {
+      position: static;
+    }
+    :root[data-has-sidebar] .main-frame {
+      overflow-y: auto;
+      scroll-padding-block-start: 0.75rem;
+    }
+  }
+  @media (forced-colors: active) {
+    .reader-breadcrumbs {
+      border-block-end: 1px solid CanvasText;
+    }
+    .reader-breadcrumbs:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+/* A no-script reader can dismiss a compact dialog even after widening the window. */
+@media (scripting: none) and (width >= 62rem) {
+  .header-content[data-docs] .site-menu--trailing:has(dialog[open]) {
+    display: block;
+    position: absolute;
+  }
+}
+
+@media (scripting: none) {
+  :root[data-has-sidebar]
+    .sl-markdown-content
+    .expressive-code:not(.column-output *)
+    pre
+    .ec-line
+    .code {
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

@@ -5,8 +5,9 @@ import project from "virtual:starlight/project-context";
 import "../../styles/search.css";
 
 const label = Astro.locals.t("search.label");
-const isEnglish = Astro.locals.starlightRoute.lang.startsWith("en");
-const placeholder = isEnglish ? "Search the site" : label;
+const { hasSidebar, lang } = Astro.locals.starlightRoute;
+const isEnglish = lang.startsWith("en");
+const placeholder = isEnglish && !hasSidebar ? "Search the site" : label;
 const translations = {
   ...Object.fromEntries(
     Object.entries(Astro.locals.t.all())
@@ -39,7 +40,14 @@ const isSearchPage =
     <Icon name="magnifier" />
   </a>
 ) : (
-  <site-search>
+  <site-search data-docs={hasSidebar ? "" : undefined}>
+    {hasSidebar && (
+      <noscript>
+        <a class="sf-icon-control" href={searchPage} aria-label={label}>
+          <Icon name="magnifier" />
+        </a>
+      </noscript>
+    )}
     <button
       class="sf-icon-control"
       data-search-open
@@ -51,34 +59,55 @@ const isSearchPage =
     >
       <Icon name="magnifier" />
     </button>
-    <div class="search-interface" id="site-search-interface" hidden>
+    <div class="search-interface" id="site-search-interface">
       <template data-search-clear-icon>
         <Icon name="close" />
       </template>
-      <label for="site-search-input" class="sr-only">
-        {label}
+      <label for="site-search-input" class="search-label">
+        <span class="sr-only">{label}</span>
       </label>
-      <div
-        id="starlight__search"
-        data-bundle-path={bundlePath}
-        data-translations={JSON.stringify(translations)}
-        data-config={JSON.stringify(pagefindConfig)}
-        data-strip-trailing-slash={
-          project.trailingSlash === "never" ? "" : undefined
-        }
-      >
-        {import.meta.env.DEV && (
-          <input id="site-search-input" {placeholder} readonly />
-        )}
+      <div id="starlight__search">
+        <form
+          id="site-search-form"
+          action={searchPage}
+          method="get"
+          role="search"
+          aria-label={label}
+        >
+          <input
+            id="site-search-input"
+            name="q"
+            {placeholder}
+            autocomplete="off"
+            readonly={!hasSidebar}
+          />
+        </form>
+        <div
+          id="site-search-provider"
+          data-bundle-path={bundlePath}
+          data-translations={JSON.stringify(translations)}
+          data-config={JSON.stringify(pagefindConfig)}
+          data-strip-trailing-slash={
+            project.trailingSlash === "never" ? "" : undefined
+          }
+          hidden
+        ></div>
       </div>
       <button
         class="sf-icon-control"
-        type="button"
+        type="submit"
+        form="site-search-form"
         data-search-submit
         aria-label={label}
       >
         <Icon name="magnifier" />
       </button>
+      {hasSidebar && (
+        <span class="search-shortcut" aria-hidden="true">
+          <kbd>{Astro.locals.t("search.ctrlKey")}</kbd>
+          <kbd>K</kbd>
+        </span>
+      )}
       <p class="search-feedback" hidden>
         {import.meta.env.DEV && Astro.locals.t("search.devWarning")}
       </p>
@@ -91,7 +120,7 @@ const isSearchPage =
 )}
 
 <script>
-  import { createPagefindSearch } from "../../utils/pagefind";
+  import { createPagefindSearch } from "../search/pagefind";
 
   class SiteSearch extends HTMLElement {
     connectedCallback() {
@@ -106,6 +135,12 @@ const isSearchPage =
       const searchInterface =
         this.querySelector<HTMLElement>(".search-interface");
       const container = this.querySelector<HTMLElement>("#starlight__search");
+      const initialInput =
+        this.querySelector<HTMLInputElement>("#site-search-input");
+      const provider = this.querySelector<HTMLElement>("#site-search-provider");
+      const breadcrumb = this.closest(".header")?.querySelector<HTMLElement>(
+        ".reader-breadcrumbs",
+      );
       const feedback = this.querySelector<HTMLElement>(".search-feedback");
       const status = this.querySelector<HTMLElement>("[role='status']");
       const allResultsLink =
@@ -116,6 +151,8 @@ const isSearchPage =
         !clearIcon ||
         !searchInterface ||
         !container ||
+        !initialInput ||
+        !provider ||
         !feedback ||
         !status ||
         !allResultsLink
@@ -124,6 +161,20 @@ const isSearchPage =
 
       let ready = import.meta.env.DEV;
       let loading = false;
+      let dismissOnClick = false;
+      const placeholder = initialInput.placeholder;
+      const desktopDocs = this.hasAttribute("data-docs")
+        ? window.matchMedia("(width >= 62rem)")
+        : null;
+      // Keep the native input mounted until an input method commits or cancels its text.
+      let composition: Promise<Event> | undefined;
+      initialInput.addEventListener("compositionstart", () => {
+        composition = new Promise((resolve) =>
+          initialInput.addEventListener("compositionend", resolve, {
+            once: true,
+          }),
+        );
+      });
       let drawer: HTMLElement | null = null;
       let fieldAnimation: Animation | undefined;
       const reducedMotion = window.matchMedia(
@@ -141,7 +192,7 @@ const isSearchPage =
         const input = container.querySelector("input");
         const query = input?.value.trim();
         if (!query) {
-          input?.focus();
+          input?.focus({ preventScroll: true });
           return;
         }
         updateAllResultsLink(query);
@@ -173,8 +224,13 @@ const isSearchPage =
         const viewportLeft = viewport?.offsetLeft ?? 0;
         const width = viewport?.width ?? innerWidth;
         const height = viewport?.height ?? innerHeight;
-        const bounds = searchInterface.getBoundingClientRect();
-        const top = Math.max(bounds.bottom + 8, viewportTop + 8);
+        const bounds = container.getBoundingClientRect();
+        const top =
+          Math.max(
+            bounds.bottom,
+            breadcrumb?.getBoundingClientRect().bottom ?? 0,
+            viewportTop,
+          ) + 8;
         const panelWidth = Math.min(640, width - 32);
         const left = Math.max(
           viewportLeft + 16,
@@ -184,7 +240,7 @@ const isSearchPage =
         this.style.setProperty("--search-left", `${left}px`);
         this.style.setProperty("--search-width", `${panelWidth}px`);
         this.style.setProperty(
-          "--search-height",
+          "--search-preview-max-height",
           `${Math.max(0, viewportTop + height - top - 8)}px`,
         );
 
@@ -206,18 +262,26 @@ const isSearchPage =
 
       const close = (restoreFocus = false) => {
         if (!this.hasAttribute("data-open")) return;
+        if (restoreFocus && desktopDocs?.matches)
+          container.querySelector("input")?.focus({ preventScroll: true });
         this.removeAttribute("data-open");
-        this.setAttribute("data-closing", "");
-        searchInterface.inert = true;
         openButton.hidden = false;
         openButton.setAttribute("aria-expanded", "false");
         drawer?.hidePopover();
-        if (restoreFocus) openButton.focus();
+        feedback.hidden = true;
+        status.textContent = "";
+        if (desktopDocs?.matches) {
+          this.dispatchEvent(new Event("site-search-close", { bubbles: true }));
+          return;
+        }
+        this.setAttribute("data-closing", "");
+        searchInterface.inert = true;
+        if (restoreFocus) openButton.focus({ preventScroll: true });
 
         // Restore navigation after the field fades out, without delaying keyboard focus.
         const finishClose = () => {
-          searchInterface.hidden = true;
           this.removeAttribute("data-closing");
+          searchInterface.inert = false;
           this.dispatchEvent(new Event("site-search-close", { bubbles: true }));
         };
         const animation = animateField(false);
@@ -239,20 +303,21 @@ const isSearchPage =
         } else {
           drawer.hidePopover();
         }
-        const message =
-          drawer.querySelector(".pagefind-ui__message")?.textContent ?? "";
+        const message = this.hasAttribute("data-open")
+          ? (drawer.querySelector(".pagefind-ui__message")?.textContent ?? "")
+          : "";
         if (status.textContent !== message) status.textContent = message;
       };
 
       const initialize = async () => {
         if (ready || loading) return;
         loading = true;
-        feedback.hidden = false;
-        feedback.textContent = "Loading search…";
-        status.textContent = feedback.textContent;
+        feedback.hidden = true;
+        if (!desktopDocs?.matches) initialInput.placeholder = "Loading search…";
+        status.textContent = "Loading search…";
         try {
           await createPagefindSearch(
-            container,
+            provider,
             {
               pageSize: 3,
               showSubResults: false,
@@ -260,12 +325,28 @@ const isSearchPage =
             },
             clearIcon,
           );
-          const input = container.querySelector("input");
+          if (composition) await composition;
+          const input = provider.querySelector("input");
+          const focusInput =
+            document.activeElement === initialInput ||
+            (this.hasAttribute("data-open") &&
+              document.activeElement === submitButton);
+          const query = initialInput.value;
+          const selectionStart = initialInput.selectionStart;
+          const selectionEnd = initialInput.selectionEnd;
+          const selectionDirection = initialInput.selectionDirection ?? "none";
+          initialInput.form?.remove();
+          provider.hidden = false;
           if (input) {
+            if (input.form) input.form.id = "site-search-form";
             input.id = "site-search-input";
             input.addEventListener("input", () =>
               updateAllResultsLink(input.value),
             );
+            if (query) {
+              input.value = query;
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+            }
           }
           drawer = container.querySelector<HTMLElement>(".pagefind-ui__drawer");
           if (drawer) {
@@ -281,48 +362,77 @@ const isSearchPage =
             });
           }
           ready = true;
-          feedback.hidden = true;
           status.textContent = "";
-          if (this.hasAttribute("data-open")) {
-            animateField(true);
-            if (document.activeElement === submitButton) input?.focus();
+          if (focusInput && input) {
+            input.focus({ preventScroll: true });
+            input.setSelectionRange(
+              selectionStart,
+              selectionEnd,
+              selectionDirection,
+            );
           }
+          if (input) listenForDesktopSearch(input);
         } catch (error) {
+          initialInput.placeholder = placeholder;
+          feedback.hidden = !this.hasAttribute("data-open");
           feedback.textContent =
             "Search could not load. Reload this page to try again.";
-          status.textContent = feedback.textContent;
+          status.textContent = feedback.hidden ? "" : feedback.textContent;
           console.error("Unable to initialize site search.", error);
         } finally {
           loading = false;
         }
       };
 
-      const open = () => {
+      const open = (focus = true) => {
         this.removeAttribute("data-closing");
         this.setAttribute("data-open", "");
         openButton.hidden = true;
         openButton.setAttribute("aria-expanded", "true");
         searchInterface.inert = false;
-        searchInterface.hidden = false;
         this.dispatchEvent(new Event("site-search-open", { bubbles: true }));
-        searchInterface.scrollIntoView({ block: "nearest" });
+        const bounds = container.getBoundingClientRect();
+        const viewportTop = window.visualViewport?.offsetTop ?? 0;
+        const viewportHeight = window.visualViewport?.height ?? innerHeight;
+        if (
+          bounds.top < viewportTop ||
+          bounds.bottom > viewportTop + viewportHeight
+        )
+          container.scrollIntoView({ block: "nearest" });
         positionResults();
-        (container.querySelector("input") ?? submitButton).focus();
+        if (focus)
+          (container.querySelector("input") ?? submitButton).focus({
+            preventScroll: true,
+          });
         if (import.meta.env.DEV) feedback.hidden = false;
         updateResults();
-        animateField(true);
+        if (!desktopDocs?.matches) animateField(true);
         void initialize();
       };
 
-      openButton.addEventListener("click", open);
-      submitButton.addEventListener("click", showAllResults);
+      openButton.addEventListener("click", () => open());
+      submitButton.addEventListener("click", (event) => {
+        event.preventDefault();
+        showAllResults();
+      });
+      const listenForDesktopSearch = (input: HTMLInputElement) => {
+        if (!desktopDocs) return;
+        input.ariaKeyShortcuts = openButton.ariaKeyShortcuts;
+        const start = () => {
+          if (desktopDocs.matches && !this.hasAttribute("data-open"))
+            open(false);
+        };
+        for (const type of ["focus", "click", "input"])
+          input.addEventListener(type, start);
+      };
+      listenForDesktopSearch(initialInput);
       this.addEventListener("site-search-dismiss", () => close());
       this.addEventListener(
         "keydown",
         (event) => {
+          if (event.isComposing) return;
           if (
             event.key === "Enter" &&
-            !event.isComposing &&
             event.target instanceof HTMLInputElement
           ) {
             event.preventDefault();
@@ -337,21 +447,54 @@ const isSearchPage =
         true,
       );
       document.addEventListener("keydown", (event) => {
+        dismissOnClick = false;
         if (
           (event.ctrlKey || event.metaKey) &&
           event.key.toLowerCase() === "k"
         ) {
           event.preventDefault();
-          if (this.hasAttribute("data-open")) close(true);
+          if (this.hasAttribute("data-open") && !desktopDocs?.matches)
+            close(true);
           else open();
         }
       });
       document.addEventListener("pointerdown", (event) => {
-        if (event.target instanceof Node && !this.contains(event.target))
-          close();
+        dismissOnClick = false;
+        if (
+          !this.hasAttribute("data-open") ||
+          !(event.target instanceof Node) ||
+          this.contains(event.target)
+        )
+          return;
+        // Collapsing a second row on press would move the breadcrumb or article link before release.
+        dismissOnClick =
+          container.getBoundingClientRect().top >=
+          submitButton.getBoundingClientRect().bottom;
+        if (!dismissOnClick) close();
       });
+      const finishOutsidePress = () => {
+        if (dismissOnClick) close();
+        dismissOnClick = false;
+      };
+      document.addEventListener("click", finishOutsidePress);
+      document.addEventListener("pointercancel", finishOutsidePress);
       this.addEventListener("focusout", (event) => {
         if (
+          !event.relatedTarget &&
+          event.target instanceof HTMLElement &&
+          !event.target.checkVisibility()
+        ) {
+          if (event.target === openButton && desktopDocs?.matches)
+            container.querySelector("input")?.focus({ preventScroll: true });
+          else if (
+            desktopDocs &&
+            !desktopDocs.matches &&
+            !this.hasAttribute("data-open")
+          )
+            openButton.focus({ preventScroll: true });
+        }
+        if (
+          !dismissOnClick &&
           event.relatedTarget instanceof Node &&
           !this.contains(event.relatedTarget)
         )
@@ -363,15 +506,34 @@ const isSearchPage =
           event.target.closest(".pagefind-ui__search-clear")
         ) {
           updateAllResultsLink("");
-          container.querySelector("input")?.focus();
+          container.querySelector("input")?.focus({ preventScroll: true });
         }
       });
       window.addEventListener("resize", positionResults);
       window.addEventListener("scroll", positionResults, { passive: true });
       window.visualViewport?.addEventListener("resize", positionResults);
       window.visualViewport?.addEventListener("scroll", positionResults);
-      new ResizeObserver(positionResults).observe(searchInterface);
+      const resize = new ResizeObserver(positionResults);
+      resize.observe(container);
+      if (breadcrumb) resize.observe(breadcrumb);
       openButton.hidden = false;
+      if (desktopDocs) {
+        const modifier = this.querySelector(".search-shortcut kbd");
+        if (modifier && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform))
+          modifier.textContent = "⌘";
+        const syncMode = () => {
+          initialInput.readOnly = !desktopDocs.matches;
+          if (desktopDocs.matches && this.hasAttribute("data-closing"))
+            fieldAnimation?.finish();
+        };
+        desktopDocs.addEventListener("change", syncMode);
+        syncMode();
+        if (
+          desktopDocs.matches &&
+          (document.activeElement === initialInput || initialInput.value)
+        )
+          open(false);
+      }
     }
   }
 
@@ -384,18 +546,113 @@ const isSearchPage =
     position: relative;
     min-width: 0;
   }
-  [hidden] {
+  [hidden],
+  .search-shortcut,
+  .search-shortcut kbd {
     display: none;
   }
-  .search-interface:not([hidden]) {
-    display: flex;
+  .search-interface {
+    display: none;
     align-items: center;
     gap: 8px;
     min-width: 0;
   }
+  .search-label {
+    position: absolute;
+  }
+  site-search:is([data-open], [data-closing]) .search-interface {
+    display: flex;
+  }
   #starlight__search {
     flex: 1;
     min-width: 0;
+  }
+  #site-search-form input {
+    display: block;
+  }
+  @media (width >= 62rem) {
+    site-search[data-docs] {
+      --search-icon-size: 2rem;
+      --search-hit-inset: calc(
+        (var(--docs-tool-target) - var(--search-icon-size)) / 2
+      );
+
+      .search-interface {
+        display: flex;
+        position: relative;
+        min-block-size: var(--docs-tool-target);
+      }
+      /* The label focuses the input from either edge of the taller target. */
+      .search-label {
+        inset: 0;
+        cursor: text;
+      }
+      #starlight__search {
+        position: relative;
+      }
+      noscript,
+      [data-search-open] {
+        display: none;
+      }
+      [data-search-submit] {
+        position: absolute;
+        inset-inline-start: var(--search-hit-inset);
+        &:is(:hover, :active) {
+          background-color: transparent;
+          color: var(--sf-text);
+        }
+      }
+      #starlight__search :global(input) {
+        padding-inline-start: var(--docs-tool-target);
+      }
+      #starlight__search :global(.pagefind-ui__search-clear) {
+        top: 50%;
+        inset-inline-end: var(--search-hit-inset);
+        translate: 0 -50%;
+      }
+      [data-search-submit],
+      #starlight__search :global(.pagefind-ui__search-clear) {
+        inline-size: var(--search-icon-size);
+        block-size: var(--search-icon-size);
+        min-inline-size: var(--search-icon-size);
+        min-block-size: var(--search-icon-size);
+        padding: 0;
+        border: 0;
+
+        &::after {
+          content: "";
+          position: absolute;
+          inset: calc(0px - var(--search-hit-inset));
+        }
+      }
+      /* Pagefind leaves inline space for Clear after the button disappears. */
+      #starlight__search :global(input:placeholder-shown) {
+        padding-inline-end: 0.5rem !important;
+      }
+    }
+    site-search[data-docs]:defined
+      .search-interface:has(:global(#site-search-input:placeholder-shown))
+      .search-shortcut {
+      position: absolute;
+      inset: 0;
+      container: docs-search-shortcut / inline-size;
+      display: flex;
+      align-items: center;
+      justify-content: end;
+      gap: 0.25rem;
+      padding-inline-end: 0.75rem;
+      pointer-events: none;
+    }
+    @container docs-search-shortcut (inline-size >= 13rem) {
+      .search-shortcut kbd {
+        display: block;
+        padding: 0.0625rem 0.25rem;
+        border: 1px solid var(--sf-reader-rule, var(--sf-boundary));
+        border-radius: 0.3125rem;
+        color: var(--sf-text-muted);
+        font: 500 0.75rem / 1.25 var(--sl-font);
+      }
+    }
   }
   .search-interface > button {
     flex: none;
@@ -413,7 +670,7 @@ const isSearchPage =
     position: fixed;
     inset: var(--search-top) auto auto var(--search-left);
     width: var(--search-width);
-    max-height: var(--search-height);
+    max-height: var(--search-preview-max-height);
     margin: 0;
     padding: 16px;
     overflow: auto;
@@ -461,7 +718,7 @@ const isSearchPage =
     display: none;
   }
   site-search[data-preview-limited] #starlight__search .pagefind-ui__drawer {
-    max-height: var(--search-height);
+    max-height: var(--search-preview-max-height);
     overflow: auto;
     scroll-padding: 4px;
   }

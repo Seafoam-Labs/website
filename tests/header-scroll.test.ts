@@ -5,7 +5,6 @@ import {
   createHeaderScrollState,
   overlapsHeader,
   updateHeaderScrollState,
-  wikiSidebarTop,
   type HeaderScrollState,
 } from "../src/utils/header-scroll.ts";
 
@@ -153,7 +152,6 @@ void test("focus overlap does not hide the full top bar", () => {
 
 void test("focus wins over a floating capsule within the original top segment", () => {
   const state = step(createHeaderScrollState(48), 48, { focusOverlaps: true });
-  assert.equal(wikiSidebarTop(72, 0, 48), 24);
   assert.equal(state.hidden, true);
   assert.equal(step(state, 48, { focusOverlaps: true }).hidden, true);
   assert.equal(step(state, 48).hidden, true);
@@ -196,17 +194,6 @@ void test("disable, re-enable, and restoration reset to shown at the current pos
     referenceY: 800,
     heldVisible: false,
   });
-});
-
-void test("column offset depends on document position, never capsule visibility", () => {
-  assert.equal(wikiSidebarTop(72, 0, 0), 72);
-  assert.equal(wikiSidebarTop(72, 0, 24), 48);
-  assert.equal(wikiSidebarTop(72, 0, 72), 0);
-  assert.equal(wikiSidebarTop(72, 0, 800), 0);
-  assert.equal(wikiSidebarTop(92, 20, 24), 68);
-  assert.equal(wikiSidebarTop(92, 20, 72), 20);
-  assert.equal(wikiSidebarTop(92, 20, 800), 20);
-  assert.equal(wikiSidebarTop(120, 0, 48), 72);
 });
 
 void test("overlap includes the focus outline clearance and both axes", () => {

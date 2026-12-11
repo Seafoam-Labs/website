@@ -1,7 +1,7 @@
 export const appearanceOptions = [
-  { value: "auto", label: "Use device theme" },
-  { value: "dark", label: "Dark theme" },
-  { value: "light", label: "Light theme" },
+  { value: "auto", label: "Device (Default)" },
+  { value: "dark", label: "Dark" },
+  { value: "light", label: "Light" },
 ] as const;
 
 export const paletteOptions = [

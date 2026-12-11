@@ -1,0 +1,16 @@
+---
+import Default from "@astrojs/starlight/components/TwoColumnContent.astro";
+import BackToTop from "../docs/reader/BackToTop.astro";
+
+const { hasSidebar, toc } = Astro.locals.starlightRoute;
+---
+
+<Default>
+  <Fragment slot="right-sidebar">
+    <slot name="right-sidebar" />
+    {hasSidebar && <BackToTop />}
+  </Fragment>
+  <slot />
+</Default>
+{/* Starlight omits the right-sidebar slot on guides without an outline. */}
+{hasSidebar && !toc && <BackToTop />}
