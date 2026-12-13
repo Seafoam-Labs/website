@@ -1,0 +1,35 @@
+---
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import { getCollection, render } from "astro:content";
+import { isDate } from "../../utils/date";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("shellyNews");
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const date = isDate(post.data.pubDate)
+  ? post.data.pubDate.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    })
+  : null;
+---
+
+<StarlightPage
+  frontmatter={{
+    title: post.data.title,
+    description: post.data.description,
+    template: "splash",
+  }}
+>
+  <div class="mx-auto max-w-3xl">
+    {date && (
+      <p class="text-(length:--sl-text-sm) text-(--sl-color-gray-3)">{date}</p>
+    )}
+    <Content />
+  </div>
+</StarlightPage>
