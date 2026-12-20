@@ -1,0 +1,109 @@
+---
+title: What are plugins?
+description: See what Pearl plugins add to your desktop, how they work and which permissions they need. No coding required.
+---
+
+import { Image } from "astro:assets";
+import { LinkCard, Steps } from "@astrojs/starlight/components";
+import examples from "../../../../assets/images/pearl/plugin-examples.png";
+import permissions from "../../../../assets/images/pearl/plugin-permissions.png";
+
+A **plugin** is a small add-on that gives Pearl a new feature. For example,
+you can start a countdown right in your bar instead of opening a timer app.
+You don't need to write code to use one.
+
+## What can plugins do?
+
+You can try these examples in **Pearl Settings → Plugins**:
+
+- **Counter (Rust)** and **Counter (Zig)** add one to the count with each
+  click. Rust and Zig are the programming languages the counters use.
+- **Countdown (C)** shows how much time is left. You can start, pause and
+  resume the timer from the bar.
+- **Pearl Cat** can sit in the bar or
+  [float on your desktop](/pearl/docs/plugins/#overlays-and-the-pearl-cat-companion).
+  In the desktop overlay, turn on **Accept clicks** and press the button
+  below the cat to make it tap its paws.
+
+<Image
+  src={examples}
+  format="png"
+  alt="The Pearl bar shows Rust clicks: 0 and a countdown at 0:58. Pearl Cat sits below them with a Tap (local preview) button."
+  class="rounded-lg"
+  loading="eager"
+/>
+
+Plugins stay off until you review and enable them. You can turn them off
+again without restarting Pearl.
+
+## Plugins, widgets and themes
+
+Look at the counter above. The button you click is a **widget**. Your
+[theme](/pearl/docs/appearance/) determines its colors. The **plugin** keeps
+count. Some widgets, like Pearl's clock, are built in and don't need a plugin.
+
+## What happens when you click?
+
+<Steps>
+
+1. You click **Rust clicks: 0** in the bar.
+2. Pearl tells the counter plugin which button you clicked.
+3. The plugin adds one and sends the new label back to Pearl.
+4. Pearl updates the button to **Rust clicks: 1**.
+
+</Steps>
+
+You can [try the counter in Settings](/pearl/docs/plugins/) and then
+[see how the Rust counter updates its label](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-rust/src/lib.rs).
+The other [bundled plugins](/pearl/plugins/development/#bundled-plugin-examples)
+have matching examples in the Pearl repository, too.
+
+## Are plugins safe?
+
+Plugins are experimental. Pearl runs each one separately, without direct
+access to your files or the network. The counter needs no extra permissions,
+but other plugins can ask Pearl to do more.
+
+<Image
+  src={permissions}
+  format="png"
+  alt="Refresh Tracker shows Grant display access next to the idle Record button."
+  class="rounded-lg"
+/>
+
+- **Refresh Tracker** shows how many times a second your screen refreshes.
+  Until you allow it to read the refresh rate, it shows **Grant display access**.
+- **GPU Screen Recorder** adds a **Record** button. You need to install a
+  compatible recorder separately and give the plugin permission to run it.
+
+Only enable plugins from sources you trust.
+[Check the permissions](/pearl/docs/plugins/#before-you-enable-a-plugin)
+before you approve a plugin. If its files change, Pearl asks you to review it
+again.
+
+## Where to go next
+
+<LinkCard
+  title="Try a plugin"
+  description="Enable a counter or change how long the countdown runs in Settings."
+  href="/pearl/docs/plugins/"
+/>
+<LinkCard
+  title="Build a bundled plugin"
+  description="Test a change to a counter or the countdown, then make it your own and run both versions together."
+  href="/pearl/plugins/create/"
+/>
+<LinkCard
+  title="Explore plugin development"
+  description="Follow a click through the source and see how Pearl handles timers, animation and permissions."
+  href="/pearl/plugins/development/"
+/>
+
+<details>
+<summary>Sources</summary>
+
+- [Example plugins in Pearl 1.1.6](https://github.com/Seafoam-Labs/pearl/tree/v1.1.6/plugins/examples)
+- [How a plugin works](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/README.md#how-a-plugin-works) and [approval and permissions](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGINS.md)
+- [Refresh Tracker](https://github.com/Seafoam-Labs/pearl/blob/main/docs/AQUEOUS_PLUGIN_REFRESH.md) and [running external programs](https://github.com/Seafoam-Labs/pearl/blob/main/docs/AQUEOUS_PLUGIN_PROCESS.md)
+
+</details>
