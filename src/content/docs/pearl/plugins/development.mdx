@@ -1,0 +1,219 @@
+---
+title: Plugin development
+description: Follow a click through Pearl's bundled plugins. Compare Rust, Zig and C, then trace settings, timers, animations and permission requests in the source.
+---
+
+import { Tabs } from "@astrojs/starlight/components";
+import LinkedTabItem from "../../../../components/docs/LinkedTabItem.astro";
+
+Click **Start** on **Countdown (C)**. The button changes to **Pause**
+straight away, but the time doesn't change until the first tick. Those are
+two different events in [the countdown's event handler](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/timer-c/plugin.c).
+
+[Try it in Pearl](/pearl/docs/plugins/#try-the-countdown) or follow along on
+GitHub. The links below open the files from Pearl 1.1.6. If you'd like to
+change the code, [build a bundled plugin](/pearl/plugins/create/) first.
+
+## Bundled plugin examples
+
+Find the name you see in **Settings → Plugins**. The first link opens the
+code that reacts to events. The manifest tells Pearl what to load and which
+settings, artwork or permissions the plugin uses.
+
+| Plugin source                                                                                                                | What to look for in its manifest                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Counter (Rust)](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-rust/src/lib.rs)                 | [The ID](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-rust/plugin.json) you see during review.                               |
+| [Counter (Zig)](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-zig/plugin.zig)                   | [A different ID](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-zig/plugin.json) so both counters can run together.            |
+| [Countdown (C)](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/timer-c/plugin.c)                         | [The range and default](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/timer-c/plugin.json) for **Starting seconds**.                  |
+| [Pearl Cat](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/companion-c/plugin.c)                         | [The frames](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/companion-c/plugin.json) for each paw.                                     |
+| [Refresh Tracker](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/refresh-tracker-zig/plugin.zig)         | [Display access](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/refresh-tracker-zig/plugin.json) and the update interval.              |
+| [GPU Screen Recorder](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/gpu-screen-recorder-zig/plugin.zig) | [The recording command](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/gpu-screen-recorder-zig/plugin.json) and its allowed arguments. |
+
+## What happens on a click
+
+Pearl starts a `pearl-plugin-host` process for each enabled plugin. The
+WebAssembly component in that process is the **guest**. Pearl sends it an
+`activate` event. The guest publishes a **scene**, a list of labels, buttons
+and images for Pearl to draw.
+
+When you click a button, Pearl sends `click` with the button's node ID. The
+next `publish` replaces the whole scene. A plugin that publishes only the
+updated label loses the button. Compare how these examples keep it on screen:
+
+<Tabs>
+  <LinkedTabItem label="Rust" id="rust">
+    Find `handle_event` in [Counter (Rust)](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-rust/src/lib.rs).
+    On activation, `COUNT` starts at zero and the button reads `Rust clicks: 0`.
+    Only `EventKind::Click` triggers `fetch_add`. After the first click,
+    `host::publish` sends the same button (ID `1`) with the label `Rust clicks: 1`.
+
+    The [crate](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-rust/Cargo.toml)
+    uses `wit-bindgen` to generate the interface. `no_std` alone isn't enough:
+    the example also provides an allocator, a panic handler, a static C library
+    for memory operations and an explicit `cabi_realloc` export.
+
+    [Build Counter (Rust)](/pearl/plugins/create/#rust) · [Rust tutorial](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/rust.md)
+
+  </LinkedTabItem>
+  <LinkedTabItem label="Zig" id="zig">
+    In [Counter (Zig)](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-zig/plugin.zig),
+    look for `count +%= 1`. It increments the count on a click and wraps on overflow.
+    `printSentinel` writes the label into a buffer. The handler puts that
+    text on button `1` and publishes a scene with one node.
+
+    Where did `plugin_c` come from? The [build file](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-zig/build.zig)
+    translates `plugin.h` into that module. The handler uses `callconv(.c)`
+    so the generated C code can call it.
+
+    [Build Counter (Zig)](/pearl/plugins/create/#zig) · [Zig tutorial](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/zig.md)
+
+  </LinkedTabItem>
+  <LinkedTabItem label="C" id="c">
+    In [Countdown (C)](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/timer-c/plugin.c),
+    follow `running`. A click switches it on or off. Only a timer event
+    subtracts a second. The handler publishes two nodes together: the time
+    label (`1`) and the button (`2`). Editing `"Pause"` changes the button
+    text without changing how the timer works.
+
+    The [C tutorial](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/c.md)
+    introduces the interface with a counter. The bundled C example here is
+    the countdown. Both use a generated `plugin.h` and a callback instead
+    of `main`.
+
+    [Build Countdown (C)](/pearl/plugins/create/#c) · [Follow the timer](#settings-and-timers)
+
+  </LinkedTabItem>
+  <LinkedTabItem label="Other" id="other-languages">
+    Using another language? Start with the [interface definition](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/wit/plugin.wit).
+    A binding generator for the `plugin` world needs to expose `handle-event`
+    to Pearl and make the matching host functions available to the guest.
+    Compare the resulting component with a working counter. Check the memory
+    and `cabi_realloc` exports used for strings and lists, and check that the
+    component doesn't import WASI functions.
+
+    Pearl's [other languages guide](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/other-languages.md)
+    covers the calling convention when no generator is available. These
+    toolchains don't have the same test coverage as C, Zig and Rust.
+
+  </LinkedTabItem>
+</Tabs>
+
+Both counters have only one button, so they check the event kind. For a
+scene with more than one button, check the node ID as well. Keep IDs unique
+within a scene and stable between updates.
+
+## Settings and timers
+
+Put [the countdown manifest](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/timer-c/plugin.json)
+next to [the event handler](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/timer-c/plugin.c).
+Find `seconds` in both files.
+
+1. **Set the duration.** The manifest calls the field **Starting seconds**.
+   `kind: number` gives it a numeric control from `1` to `86400`. Pearl passes
+   the value as text. The default is `"60"`.
+2. **Apply a change.** Pearl 1.1.6 restarts the plugin with the saved settings.
+   On `activate`, the handler reads `seconds` and converts it to a number.
+   It also handles a direct `settings` event. The remaining time lives only
+   in memory.
+3. **Start.** The click sets `running` and requests a timer for `1000`
+   milliseconds. Timers fire once. Each tick subtracts a second and requests
+   another tick while the timer is running.
+4. **Pause.** The click clears `running`. Calling `set-timer` with `0` cancels
+   the pending tick. **Start** resumes from the remaining time.
+
+At `0:00`, the handler sets `running` to `false` even if you click **Start**.
+It doesn't reload the duration. [Switch the plugin off
+and on again](/pearl/docs/plugins/#try-the-countdown) to start from the saved
+value. Counting callbacks like this is useful for a demonstration, but a
+delayed callback also delays the countdown.
+
+## Images and animation
+
+Try **Tap (local preview)** on Pearl Cat. You don't need keyboard and mouse
+activity permission for this. Compare [the tap handler](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/companion-c/plugin.c)
+with [the clip definitions](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/companion-c/plugin.json).
+
+- A click or preview switches between `tap-left` and `tap-right`. With reduced
+  motion, the handler chooses `idle` instead.
+- Both clips use the same `cat.png`. They start at different positions in the
+  image and return to the idle frame. Pearl draws the frames, so the handler
+  doesn't need to schedule every frame itself.
+
+To try different artwork, [replace the skin in Settings](/pearl/docs/plugins/#can-i-give-pearl-cat-a-different-skin).
+The [overlay and input permissions](/pearl/docs/plugins/#overlays-and-the-pearl-cat-companion)
+are separate from the artwork.
+
+## How permissions change a plugin
+
+The counters, countdown and cat use [interface 0.1.0](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/wit/plugin.wit).
+The [0.2.0 interface](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/wit-v2/plugin.wit)
+adds display information and requests to run declared programs. You can
+study both examples without granting access or starting a recording.
+
+**Refresh Tracker.** Look for the display check in the
+[`render` function](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/refresh-tracker-zig/plugin.zig).
+Without permission the button says **Grant display access**. With access,
+the plugin prefers a fresh measurement and falls back to the display mode's
+rate if the measurement is stale. It requests another tick using the update
+interval from its settings.
+
+**GPU Screen Recorder.** Find `record` in the [manifest](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/gpu-screen-recorder-zig/plugin.json)
+and in the [`startRecording` function](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/gpu-screen-recorder-zig/plugin.zig).
+The plugin requests that named command. Pearl runs the separate recorder if
+permitted. Before granting access, check `exec`, `args` and `arg_schema` for
+every declared program. Don't approve a shell or interpreter. See
+[reviewing permissions](/pearl/docs/plugins/#before-you-enable-a-plugin).
+
+The recorder's package `version` is `0.1.0`, but its `interface` ends in
+`@0.2.0`. Check the **interface** when choosing bindings. Changing the
+package version doesn't change what Pearl exposes.
+
+## Diagnose a failed build or update
+
+For [a local build](/pearl/plugins/create/), run this from `pearl-work/`:
+
+```bash wrap
+wasm-tools component wit out/preview/plugin.wasm
+```
+
+For the three builds in that guide, look for `export pearl:plugin/guest@0.1.0`
+and no `wasi:` imports. `wasm-tools validate` checks the binary structure.
+[The click test](/pearl/plugins/create/#test-a-click-without-installing) checks
+that Pearl can run it and receive a scene.
+
+- **No `plugin.json` in the preview:** check the first build error. Fix it and
+  rerun the whole build block. Don't use a leftover `.wasm` on its own.
+- **Cannot import `test_plugin_host`:** check that you're in `pearl-work/` and
+  that the checkout includes `pearl/tests/integration/test_plugin_host.py`.
+- **Rust fails to link:** check the `wasm32-wasip2` target and compare the
+  allocator, reallocation export and static C link with `counter-rust`.
+- **The host stops after a click:** check the node IDs and publish only once
+  per event. Ordinary callbacks have a 100 ms budget. Keep scenes within
+  32 nodes and four images.
+
+For an **installed plugin**, check **Package details and diagnostics** and
+[inspect it by ID](/pearl/docs/plugins/#command-line). The guest `log` call
+currently discards messages. After changing installed files, refresh and
+[review the package again](/pearl/docs/plugins/#recover-after-an-update-or-package-error).
+**Retry** alone doesn't rescan files.
+
+## Before sharing changes
+
+To install your version alongside the original, [make it your own](/pearl/plugins/create/#make-it-your-own)
+with a distinct, stable ID. A folder name alone won't prevent a conflict.
+
+Package the manifest, the final component and any declared images. Include
+the required licenses, notices and source for the code and artwork you
+distribute. List the Pearl version you tested and the permissions your
+plugin needs. Explain how to
+[disable the plugin](/pearl/docs/plugins/#disable-a-plugin-or-revoke-optional-permissions)
+and how to [update or remove it](/pearl/docs/plugins/#update-or-remove-a-plugin-you-installed).
+
+<details>
+<summary>Sources</summary>
+
+- [Examples in Pearl 1.1.6](https://github.com/Seafoam-Labs/pearl/tree/v1.1.6/plugins/examples) and [component interfaces](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/README.md)
+- [C](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/c.md), [Zig](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/zig.md), [Rust](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/rust.md) and [other languages](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/other-languages.md)
+- [Development guide](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGIN_DEVELOPMENT.md) and [runtime limits](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGINS.md#limits-and-trust-boundary)
+
+</details>

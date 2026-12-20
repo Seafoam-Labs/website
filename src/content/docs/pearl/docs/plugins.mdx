@@ -1,20 +1,49 @@
 ---
-title: Plugins
-description: Experimental WebAssembly plugins, installing and approving packages, live updates, settings controls and input-activity permissions.
+title: Using plugins
+description: Try Pearl's bundled counters and countdown, review permissions and manage installed plugins in Settings.
 sidebar:
-  label: Plugins
-  order: 10
+  hidden: true
 ---
 
 import { Aside } from "@astrojs/starlight/components";
 
-Pearl can run small add-ons as WebAssembly components: a plugin package
-contains a manifest, a Wasm component and optional image assets, and each
-enabled plugin runs in its own isolated helper process. Plugins have no
-network access, no filesystem access and no access to other applications;
-the exact package bytes are fingerprinted and verified before execution. The
-feature is experimental and opt-in. A fingerprint identifies package bytes;
-you still need to trust their source.
+[See what plugins can do](/pearl/plugins/) or try a counter in your bar
+without writing code or downloading anything:
+
+1. Open **Pearl Settings → Plugins**. Type `counter` in **Find a plugin on this
+   page**. If neither counter appears, try **Next page**. Search only checks
+   the current page.
+2. Pick **Counter (Rust)** or **Counter (Zig)** and [review and enable it](#approving-and-enabling).
+   Both work without optional permissions.
+3. Click the button in the bar. For example, **Rust clicks: 0** becomes
+   **Rust clicks: 1**. To remove the button, turn off the switch on the plugin
+   card and choose **Apply & save**.
+
+![The Plugins page filtered to show Counter (Rust) and Counter (Zig), each with a Review package button](../../../../assets/images/pearl/bundled-counters.png)
+
+To see why the number changes, compare the click handlers in
+[Counter (Rust)](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-rust/src/lib.rs)
+and [Counter (Zig)](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-zig/plugin.zig).
+[Build a bundled plugin](/pearl/plugins/create/) shows how to make either
+counter count by twos without changing the one on your bar. Or [try the countdown](#try-the-countdown)
+without writing any code.
+
+## Before you enable a plugin
+
+Each enabled plugin runs as a WebAssembly component in its own helper process.
+A package contains a manifest, a component and any images it needs. Pearl
+checks the package fingerprint before running it. The fingerprint identifies
+the files, not their author. Only enable packages from sources you trust and
+check any optional permissions. Plugins are experimental and opt-in.
+
+The guest has no direct access to files, the network or other applications.
+Some plugins can request specific actions through Pearl, such as starting a
+[declared recording program](https://github.com/Seafoam-Labs/pearl/blob/main/docs/AQUEOUS_PLUGIN_PROCESS.md).
+Before granting **Run declared processes**, open `plugin.json` in the folder
+shown in the review dialog. The dialog doesn't list the commands. For each
+entry under `processes`, check the program (`exec`), arguments (`args`) and
+allowed values (`arg_schema`). Leave the permission off if any entry can run
+a shell or interpreter, or if you're unsure.
 
 Packaged builds enable the Wasm host. For custom builds, `wasm-plugins` defaults
 off; check the build if Settings reports the runtime unavailable.
@@ -22,26 +51,32 @@ off; check the build if Settings reports the runtime unavailable.
 Plugin management lives in **Settings → Plugins**, in the main Settings
 application only: the compact control-center flyout has no plugin controls.
 Open the page with `pearl-settings --page plugins` or
-`pearlctl settings show --page plugins`.
-
-Writing plugins yourself is covered by the [plugin development
-guide](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGIN_DEVELOPMENT.md)
-in the Pearl repository.
+`pearlctl settings show --page plugins`. With Devario's `pearl-git` package,
+use `pearl-settings-git` and `pearlctl-git` instead.
 
 ## Installing plugins
 
-The Pearl packages ship a few example plugins, including a timer, counters
-and the Pearl Cat companion. They appear automatically in Settings → Plugins
-after installation or upgrade, and stay disabled until you approve and enable
-them: installing never changes your preferences or adds bar widgets.
+Pearl comes with [example plugins](/pearl/plugins/development/#bundled-plugin-examples),
+including a timer, counters and the Pearl Cat companion. They appear in
+**Settings → Plugins** after installation or upgrade. They stay off until
+you approve and enable them. Installing Pearl doesn't change your preferences
+or add plugin widgets to the bar.
 
-To install a plugin package yourself, copy its directory into
-`$XDG_DATA_HOME/pearl/plugins/`, normally `~/.local/share/pearl/plugins/`. Pearl discovers it automatically, and the
-Plugins page also offers **Refresh plugins**. Your user directory takes
-priority over system-installed packages with the same ID, and two packages
-with one ID in the same location are a conflict: the page shows the selected
-source and the candidate paths, and removing the extra copy resolves it.
-Discovery never executes a plugin.
+To install a downloaded package:
+
+1. Extract it outside the `plugins` folder. Find the folder containing
+   `plugin.json`, the component (usually `plugin.wasm`) and any declared images.
+   Use regular files, not symbolic links. Give the folder a simple name without
+   spaces. The source folders on GitHub are not installable packages.
+2. Move the complete folder into `~/.local/share/pearl/plugins/`, creating the
+   directories if needed. If you set `XDG_DATA_HOME`, use that instead of
+   `~/.local/share`.
+3. Open **Settings → Plugins**. Pearl discovers the package automatically.
+   If it doesn't appear, choose **Refresh plugins** and check for discovery errors.
+
+Discovery doesn't run the plugin. Your copy takes priority over a system
+package with the same ID, regardless of version. Two user copies with the
+same ID conflict. Keep backups outside `plugins/`.
 
 ## Approving and enabling
 
@@ -51,36 +86,43 @@ Review and enable a plugin in two steps:
    package**, check the plugin ID, version, selected source path, fingerprint
    and optional permissions, then **Save review to draft**. This does not
    enable the plugin; **Cancel** leaves the draft unchanged.
-2. Turn on the card's enable switch and **Apply & save**. Expect **Running**
-   and the chosen bar widget or overlay.
+2. Turn on the card's enable switch and choose **Apply & save**. This applies
+   all pending Pearl preferences. Look for **Running** and the chosen bar
+   widget or overlay.
 
-If the enable switch is gray, use **Review package** on the card first
-([#66](https://github.com/Seafoam-Labs/pearl/issues/66)). If it stays disabled,
-read the notice and **Package details and diagnostics**.
+For the bundled **Counter (Rust)**, look for `pearl.counter-rust` and
+**Source: system**. Your fingerprint can differ from the one shown here.
+
+![Review plugin package for Counter (Rust) shows no optional permissions and a Save review to draft button](../../../../assets/images/pearl/review-bundled-counter.png)
+
+If the switch stays disabled after you save the review, read the notice on
+the plugin card and open **Package details and diagnostics**.
 
 If the package changes or disappears during review, the dialog closes and the
 new package needs a fresh review. Changed package bytes can never reuse an
 old approval: an updated fingerprint retires the running instance and starts
 its optional permissions from off, so you review them again.
 
-Enabling a plugin in Bar mode adds it to the bar's end group, including in
-per-output overrides; an existing placement in another group is preserved.
-**Desktop overlay** mode, which also grants the overlay permission, floats the
-plugin above the wallpaper; turning that permission off returns an enabled
-plugin to the bar. Bar layout references have the form
-`plugin:pearl.timer-c/main` and can also be entered directly in **Bar &
-dock** or in per-output preferences. Unknown references stay harmless until a
-matching plugin runs.
+Pearl adds a bar plugin to the end of the bar, including on displays with
+their own layouts. It keeps an existing position if you already chose one.
+If the plugin is running but missing from the bar, open **Settings and
+placement → Add to bar**, then **Apply & save**. This also moves an overlay
+back to the bar. Use **Bar & dock** to rearrange widgets.
+
+Only plugins that support overlays show a **Placement** selector. Choosing
+**Desktop overlay** grants overlay permission and floats the widget above
+the wallpaper.
 
 ### Disable a plugin or revoke optional permissions
 
 Turn the enable switch off and **Apply & save** to stop the plugin. **Disabled**
 means no widget or overlay is running; settings and approval are retained.
 
-Under **Settings and placement**, turn off **Allow keyboard and mouse activity**
-or **Allow desktop overlay**, then apply. Activity notifications stop when
-revoked; removing overlay permission returns an enabled plugin to the bar.
-Use **Discard** for unsaved changes, or turn a permission back on and apply later.
+Under **Settings and placement**, turn off any permission you no longer want
+and apply. Depending on the plugin, you may see controls for keyboard and mouse
+activity, desktop overlays, display refresh rates or running declared processes.
+Removing overlay permission returns an enabled plugin to the bar.
+Use **Discard** to undo unsaved changes.
 
 Each plugin card shows live status and marks unsaved preference changes
 separately. **Settings and placement** exposes the plugin's own controls
@@ -91,12 +133,36 @@ availability and runtime errors. Search and the All / Enabled in draft /
 Needs attention filters work on the current page without touching
 preferences.
 
+### Try the countdown
+
+1. Clear the search field. Look for **Countdown (C)**, using **Next page**
+   if necessary. [Review and enable it](#approving-and-enabling). It needs no
+   optional permissions.
+2. Open **Settings and placement** on its card. Note the current **Starting
+   seconds** value, then enter `10` and choose **Apply & save**. The bar should
+   show **0:10 Start**.
+3. Press **Start**, wait a couple of seconds and press **Pause**. The time
+   stops changing. Press **Start** again to resume.
+
+![Countdown (C) running in the bar with Starting seconds set to 10](../../../../assets/images/pearl/countdown-settings.png)
+
+Pearl saves the starting duration, not the time left. Locking the screen or
+switching to another session can reset an unfinished countdown to **0:10**.
+
+At **0:00**, **Start** doesn't reset the timer in Pearl 1.1.6. Switch the
+plugin off, choose **Apply & save**, then switch it back on and apply again.
+The countdown returns to **0:10**. To undo your change, restore the previous
+value (`60` by default) and apply.
+
+The [countdown manifest](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/timer-c/plugin.json)
+defines that field. [See how the timer uses it](/pearl/plugins/development/#settings-and-timers).
+
 ## Live updates
 
-Plugins install, update, enable, disable and remove while Pearl runs, with no
-restart:
+You can install, update or remove plugins without restarting Pearl.
 
-- An unchanged package at the same path keeps its running instance and state.
+- A refresh keeps the running instance if its files, path and settings haven't
+  changed. Applying a changed plugin setting restarts that plugin.
 - Changing the package's selected path restarts just that plugin, even for
   identical bytes; an identical fingerprint keeps its approval.
 - A removed package retains its settings and bar references. Restoring the
@@ -105,47 +171,108 @@ restart:
   restart loop, and one failing plugin never takes the others or the shell
   down.
 - Incomplete or invalid updates stay unavailable rather than falling back to
-  an older copy. Stage a complete package directory outside the plugins
-  folder and rename it into place.
+  an older copy.
+
+### Update or remove a plugin you installed
+
+These steps are for [packages you installed yourself](#installing-plugins).
+For bundled plugins, use your package manager for updates and
+[disable the plugin](#disable-a-plugin-or-revoke-optional-permissions) if you
+don't want it on your desktop.
+
+1. In **Settings → Plugins**, check the path under **Package details and
+   diagnostics**. If the plugin is on, turn it off and choose **Apply & save**.
+2. Move your copy's folder **outside** `plugins/` and keep it as a backup.
+   To **remove** the plugin, choose **Refresh plugins** and stop here. If
+   Pearl ships a plugin with the same ID, the system copy may reappear.
+3. To **update** the plugin, extract the new package outside `plugins/`.
+   Move the complete folder to the original path. Don't merge the folders.
+4. Choose **Refresh plugins** and check the selected path. If the fingerprint
+   changed, [review the package and its permissions](#approving-and-enabling)
+   before turning it back on.
+
+To **roll back**, disable the replacement and move it outside `plugins/`.
+Restore the backup to its original path, refresh and review it again if
+prompted before you enable it.
 
 ### Recover after an update or package error
 
-| What Settings reports             | Recovery                                                                                                                |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Needs a fresh review after update | Check the new ID/version/path/fingerprint, review permissions again, enable if needed, then apply                       |
-| `InvalidPluginImage`              | Restore the complete original package; declared images must be PNGs with the manifest's exact dimensions                |
-| Package unavailable or missing    | Read candidate paths in diagnostics, restore a complete package from its original source, then refresh                  |
-| Duplicate/conflicting ID          | Move the unwanted user copy outside the discovery directory; refresh and check which source now wins                    |
-| Settings changed/incompatible     | Review the new package and use **Reset settings** for its plugin-owned controls, then apply; record custom values first |
-| Stopped unexpectedly              | Read the runtime error, then **Retry** after addressing the cause                                                       |
+Open **Package details and diagnostics** on the plugin card. If there's no
+card, check discovery errors or look for the path in the `issues` field of
+[`pearlctl plugins list`](#command-line).
 
-An invalid user copy still shadows the system package. Move unwanted copies
-and backups outside plugin directories, then refresh. Do not edit assets under
-`/usr/share/pearl/plugins` or `/usr/share/pearl-git/plugins` to bypass review.
-Restore modified packaged files through their original distribution/channel,
-then refresh and review if requested. If that fails, report the error, source
-path and fingerprint rather than resetting all Pearl preferences.
+- **Missing or unavailable:** Restore the complete package and refresh. If a
+  previously selected user copy breaks, Pearl won't silently switch to the
+  system copy. Move the broken folder outside `plugins/` to use the system copy.
+- **Duplicate ID** (`PluginIdConflict`): Move the extra copy outside `plugins/`,
+  refresh and check the selected path.
+- **Invalid image** (`InvalidPluginImage`): Restore the original package. Its
+  PNGs must match the dimensions in `plugin.json`.
+- **Settings changed:** If you see `PluginSettingsChangedResetRequired`, note
+  your custom values and artwork first. Under **Settings and placement**, choose
+  **Reset settings** if available. This restores defaults and clears artwork
+  selections. If the button is missing, restore a plugin version compatible
+  with your saved settings and refresh. Then review the package, enable it
+  if needed and apply.
+- **Fresh review required:** Check the new version, ID, path, fingerprint
+  and permissions, then [review and enable](#approving-and-enabling) again.
+- **Stopped unexpectedly:** Fix the reported problem, then choose **Retry**.
+  If you replaced files, **Refresh plugins** first.
+
+If system files under `/usr/share/pearl/plugins` or `/usr/share/pearl-git/plugins`
+have changed, restore them through your package manager. If the problem
+persists, report the error, source path and fingerprint rather than resetting
+all Pearl preferences.
 
 ## Overlays and the Pearl Cat companion
 
-The Pearl Cat companion animates in the bar or, with the overlay grant, as a
-desktop overlay. Overlay placement supports choosing the output, size and
-position, locking the position, click-through and hiding during fullscreen.
-Overlays reserve no screen space, never take keyboard focus, and disappear
-before the lock screen or an authentication prompt. Dragging an unlocked
-overlay saves its position when no Settings draft is pending. Reduced motion
-stops animation playback.
+To put **Pearl Cat** on your desktop instead of in the bar:
+
+1. [Review and enable Pearl Cat](#approving-and-enabling). You can leave
+   **Keyboard and mouse activity** off.
+2. Open **Settings and placement** on its card. Set **Placement** to
+   **Desktop overlay**. This turns on **Allow desktop overlay**.
+3. Turn on **Accept clicks** if you want to use **Tap (local preview)**.
+   To pass clicks through to the window underneath, turn **Lock placement**
+   on and **Accept clicks** off. Choose **Apply & save**.
+
+![Pearl Cat floating below the workspace buttons, with Tap (local preview) under its paws](../../../../assets/images/pearl/pearl-cat-overlay.png)
+
+The example above uses a **Width** of `256` and a **Height** of `208`. You can
+choose a display, hide the cat over fullscreen windows or turn off **Lock
+placement** to drag it. Pearl saves the new position if you have no pending
+Settings draft.
+
+To move the cat back, choose **Add to bar** and **Apply & save**. This leaves
+its overlay permission on. To revoke it, turn off **Allow desktop overlay**
+under **Settings and placement** and apply again.
+
+Overlays reserve no screen space, never take keyboard focus and disappear
+before the lock screen or an authentication prompt. Reduced motion stops
+animation playback.
 
 ### Can I give Pearl Cat a different skin?
 
-There is no skin picker or separate skins directory yet; see
-[Pearl #68](https://github.com/Seafoam-Labs/pearl/issues/68). Use the available
-placement, size, interaction and animation settings.
+Yes. Pearl 1.1.6 lets you [replace the artwork](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGINS.md#replacement-artwork)
+without editing the installed plugin. For the bundled Pearl Cat, use a
+384 × 96 PNG with three 128 × 96 frames in order: idle, left tap and right tap.
 
-The manifest, component and declared PNG assets make up the fingerprint.
-Replacing `cat.png` requires fresh validation and review, and the image must
-match the manifest's format and dimensions. A user copy has the same checks.
-Creating a different package is covered by the plugin development guide.
+1. Put the PNG in `~/.local/share/pearl/plugin-artwork/pearl.companion/cat/`.
+   Create the folders if needed. If you set `XDG_DATA_HOME`, use that instead
+   of `~/.local/share`.
+2. In **Settings → Plugins**, choose **Refresh plugins**. Open Pearl Cat's
+   **Settings and placement** and select the file under **cat artwork**.
+3. Choose **Apply & save**. To undo the change, select **Package artwork**
+   and apply again.
+
+If the file isn't listed, check its dimensions and filename. Pearl skips
+names with spaces. Try `my-cat.png` instead of `my cat.png`, then refresh.
+
+Replacing the original `cat.png` inside the package changes its fingerprint
+and requires a fresh review. The separate artwork folder keeps your approval
+intact.
+
+See [how Pearl Cat switches paws](/pearl/plugins/development/#images-and-animation) in the bundled example.
 
 ### Input activity
 
@@ -158,13 +285,16 @@ This is a separate opt-in permission on top of approval:
 3. Set up the matching Aqueous integration service, described in the [Pearl
    repository](https://github.com/Seafoam-Labs/pearl/blob/main/docs/AQUEOUS_PLUGIN_ACTIVITY.md).
 
-What a plugin actually receives is deliberately minimal: a coalesced
-"something happened" count, at most ten callbacks per second. No keys, text,
-button identities, device or window identities or timestamps ever reach a
-plugin; held-key repeats, releases, pointer motion, scrolling and touch do not
-count at all. Activity suspends during Pearl-managed authentication, session
-lock and inactive sessions, and Settings and `pearlctl plugins list` report
-the current availability and its reason.
+The plugin receives a signal that something happened, at most ten times per
+second. It doesn't get a keystroke count, keys, text, button identities,
+device or window identities, or timestamps. Held-key repeats, releases,
+pointer motion, scrolling and touch don't trigger it.
+
+Pearl suspends activity during its own authentication prompts, when the
+session locks and when it's inactive. **Typing in a password field in a
+browser or another application can still trigger the signal.** The plugin
+doesn't receive the password. Settings and `pearlctl plugins list` show
+whether activity is available and why.
 
 <Aside type="note">
   Activity availability depends on the compositor integration being present and
@@ -174,28 +304,63 @@ the current availability and its reason.
 
 ## Command line
 
+Run these commands in your Pearl session. To check for packages without
+enabling anything:
+
 ```sh
 pearlctl plugins refresh
 pearlctl plugins list
-pearlctl plugins list --offset 4
+```
+
+`refresh` starts a scan. Repeat `pearlctl plugins list` until `completed` is
+at least `requested` and `pending` is `false`. Check `error_code` and `issues`.
+`list` returns **up to** four packages at a time. If you see `next_offset`,
+use that number for the next page, for example `pearlctl plugins list --offset 4`.
+Pearl can discover up to 32 packages and enable up to eight at once.
+
+To inspect one plugin, pass its **ID** to `--path`, not a directory. This
+example uses the bundled **Countdown (C)**:
+
+```sh wrap
 pearlctl plugins inspect --path pearl.timer-c
+pearlctl preferences status
+```
+
+<details>
+<summary>Enable, disable or retry from the terminal</summary>
+
+These commands change the running session. Choose **one** action at a time.
+Before enabling or disabling, apply or discard any pending Settings draft.
+Run `pearlctl preferences status`, wait for `busy: false` and check `err`.
+Replace `N` with the current `revision`. Read it again before the next change.
+
+To **enable**, review the selected path and replace `PACKAGE_SHA256` with the
+full `digest` from `inspect`. Enabling can start the plugin immediately. A
+changed fingerprint clears optional grants. Review them in Settings.
+
+```sh wrap
 pearlctl plugins enable --path pearl.timer-c --text PACKAGE_SHA256 --revision N
+```
+
+To **disable**, only the ID and a fresh revision are required:
+
+```sh wrap
 pearlctl plugins disable --path pearl.timer-c --revision N
+```
+
+To **retry** an approved, enabled plugin, use `reload`. This restarts the
+plugin without scanning for changed files.
+
+```sh wrap
 pearlctl plugins reload --path pearl.timer-c
 ```
 
-`refresh` returns a ticket immediately; in `plugins list`, wait for
-`completed` to reach `requested` and `pending: false`, then read the error
-code and package status. Enable and disable need the current preferences
-revision from `pearlctl preferences status` and the package's SHA-256
-fingerprint from `inspect`, and they are rejected while a Settings draft is
-retained or the revision is stale. Enabling a new fingerprint clears
-previously granted optional permissions; review and grant them in Settings.
-`reload` retries a running plugin; it does not rescan. Replace `PACKAGE_SHA256`
-with the full fingerprint you reviewed and `N` with the current numeric
-revision. Enabling can start the plugin immediately; use Settings to review
-optional permissions.
+</details>
 
-The inventory is bounded: at most 32 discovered packages and eight enabled
-instances. List and inspect responses page four entries at a time through
-`next_offset`.
+<details>
+<summary>Sources</summary>
+
+- [Bundled examples](https://github.com/Seafoam-Labs/pearl/tree/v1.1.6/plugins/examples) and [package discovery, permissions and CLI](https://github.com/Seafoam-Labs/pearl/blob/main/docs/PLUGINS.md)
+- [Input activity](https://github.com/Seafoam-Labs/pearl/blob/main/docs/AQUEOUS_PLUGIN_ACTIVITY.md) and [process control](https://github.com/Seafoam-Labs/pearl/blob/main/docs/AQUEOUS_PLUGIN_PROCESS.md)
+
+</details>

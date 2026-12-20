@@ -1,0 +1,383 @@
+---
+title: Build a bundled plugin
+description: Build a counter or countdown from Pearl's GitHub examples. Test a change, then make your own plugin and run it alongside the original.
+---
+
+import { Tabs } from "@astrojs/starlight/components";
+import LinkedTabItem from "../../../../components/docs/LinkedTabItem.astro";
+
+Click **Counter (Rust)** in Pearl and the number goes up by one. Which line
+would you change to make it count by twos?
+
+![Counter (Rust) and Counter (Zig) in the Pearl bar after one click each](../../../../assets/images/pearl/counter-buttons.png)
+
+Start with the same [examples Pearl ships](https://github.com/Seafoam-Labs/pearl/tree/v1.1.6/plugins/examples).
+Choose **Rust** or **Zig** for a counter, or **C** for the countdown. You'll
+build one example, send it a click in a terminal and see what it would draw.
+Then you can [make it your own](#make-it-your-own) and put both versions on
+your bar.
+
+If you only want the button on your bar, [enable the bundled version](/pearl/docs/plugins/).
+You can even [change the countdown length](/pearl/docs/plugins/#try-the-countdown)
+without a compiler.
+
+## Set up a workspace
+
+Use Bash, Git, Python 3 and `wasm-tools`. The test uses the plugin host from
+Pearl 1.1.6. You don't need to compile Pearl. On Devario, install the shared
+tools from the standard repositories:
+
+```bash wrap
+shelly install standard --needed git python wasm-tools
+```
+
+On other distributions, look for the same tools in your package manager.
+Check that `python3 --version`, `wasm-tools --version` and
+`command -v pearl-plugin-host` work. Devario's `pearl-git` package calls the
+helper `pearl-plugin-host-git`. If neither is available, you can still build,
+but you'll need [Pearl with plugin support](/pearl/docs/plugins/#before-you-enable-a-plugin)
+to run the test.
+
+Open a writable directory **outside** Pearl's plugin folders. Run this block
+once. It downloads the examples, the interface files and Pearl's test helper.
+
+```bash wrap
+mkdir pearl-work && cd pearl-work &&
+git clone --depth 1 --branch v1.1.6 --filter=blob:none --sparse \
+  https://github.com/Seafoam-Labs/pearl.git pearl &&
+git -C pearl sparse-checkout set plugins tests/integration
+```
+
+A detached HEAD notice is normal for a release tag. If `pearl-work` already
+exists, leave it alone and start in a different directory. If any command
+fails, stop and fix the error before continuing.
+
+Stay in **`pearl-work/`**, one level above `pearl/`, for the first build and test.
+
+## Build one example
+
+The first build may download dependencies. Each build replaces the previous
+example in `out/preview/` and copies its original `plugin.json` only after
+the component passes validation.
+
+<Tabs>
+  <LinkedTabItem label="Rust" id="rust">
+    First build? [Set up the workspace](#set-up-a-workspace). Run the
+    build from the folder containing `pearl/`.
+
+    **Counter (Rust)** uses [Cargo.toml](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-rust/Cargo.toml)
+    to build [the button and its click handler](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-rust/src/lib.rs).
+    Cargo generates the bindings, the code that connects Rust to Pearl.
+
+    On Devario, `rust` includes Cargo and `rust-wasm` supplies the `wasm32-wasip2`
+    target. **If you use rustup**, run `rustup target add wasm32-wasip2`
+    instead of the install command below. The two toolchains conflict.
+
+    ```bash wrap
+    shelly install standard --needed rust rust-wasm
+    ```
+
+    Check `rustc --version` and `cargo --version`. We tested both at 1.100.1.
+    Build the existing crate with its locked dependencies:
+
+    ```bash wrap
+    (
+      set -eu
+      src=pearl/plugins/examples/counter-rust
+      if ! test -f pearl/tests/integration/test_plugin_host.py; then
+        echo 'Missing test helper. Set up the workspace and run this from pearl-work/.' >&2
+        exit 1
+      fi
+      mkdir -p out/preview
+      rm -f out/preview/plugin.json
+      cargo build --manifest-path "$src/Cargo.toml" --locked --release \
+        --target wasm32-wasip2 --target-dir "$PWD/out/cargo"
+      cp out/cargo/wasm32-wasip2/release/pearl_counter.wasm out/preview/plugin.wasm
+      wasm-tools validate out/preview/plugin.wasm
+      cp "$src/plugin.json" out/preview/
+    )
+    ```
+
+    Cargo produced a component directly. Don't wrap it a second time.
+
+  </LinkedTabItem>
+  <LinkedTabItem label="Zig" id="zig">
+    First build? [Set up the workspace](#set-up-a-workspace). Run the
+    build from the folder containing `pearl/`.
+
+    **Counter (Zig)** has a [short click handler](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-zig/plugin.zig).
+    Its [build file](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/counter-zig/build.zig)
+    translates the generated C header into a Zig module. On Devario, install:
+
+    ```bash wrap
+    shelly install standard --needed zig wit-bindgen
+    ```
+
+    Check `zig version` and `wit-bindgen --version`. Generate the bindings,
+    build the object file, then link it and wrap the result as a component:
+
+    ```bash wrap
+    (
+      set -eu
+      src=pearl/plugins/examples/counter-zig
+      if ! test -f pearl/tests/integration/test_plugin_host.py; then
+        echo 'Missing test helper. Set up the workspace and run this from pearl-work/.' >&2
+        exit 1
+      fi
+      mkdir -p out/preview
+      rm -f out/preview/plugin.json
+      wit-bindgen c pearl/plugins/wit --world plugin --out-dir bindings
+      zig build --build-file "$src/build.zig" \
+        -Dsdk-dir="$PWD/bindings" --prefix "$PWD/out"
+      zig cc -target wasm32-wasi -O2 -mexec-model=reactor \
+        -I bindings out/counter-zig.o bindings/plugin.c \
+        bindings/plugin_component_type.o -o out/zig.core.wasm
+      wasm-tools component new out/zig.core.wasm -o out/preview/plugin.wasm
+      wasm-tools validate out/preview/plugin.wasm
+      cp "$src/plugin.json" out/preview/
+    )
+    ```
+
+  </LinkedTabItem>
+  <LinkedTabItem label="C" id="c">
+    First build? [Set up the workspace](#set-up-a-workspace). Run the
+    build from the folder containing `pearl/`.
+
+    **Countdown (C)** defines the starting duration in its
+    [manifest](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/timer-c/plugin.json)
+    and publishes a [time label and a Start button](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/examples/timer-c/plugin.c).
+    Zig provides the C compiler. You don't need to write Zig. On Devario, install:
+
+    ```bash wrap
+    shelly install standard --needed zig wit-bindgen
+    ```
+
+    Check `zig version` and `wit-bindgen --version`. Generate the C bindings,
+    compile the existing handler and wrap the result as a component:
+
+    ```bash wrap
+    (
+      set -eu
+      src=pearl/plugins/examples/timer-c
+      if ! test -f pearl/tests/integration/test_plugin_host.py; then
+        echo 'Missing test helper. Set up the workspace and run this from pearl-work/.' >&2
+        exit 1
+      fi
+      mkdir -p out/preview
+      rm -f out/preview/plugin.json
+      wit-bindgen c pearl/plugins/wit --world plugin --out-dir bindings
+      zig cc -target wasm32-wasi -O2 -mexec-model=reactor \
+        -I bindings "$src/plugin.c" bindings/plugin.c \
+        bindings/plugin_component_type.o -o out/timer.core.wasm
+      wasm-tools component new out/timer.core.wasm -o out/preview/plugin.wasm
+      wasm-tools validate out/preview/plugin.wasm
+      cp "$src/plugin.json" out/preview/
+    )
+    ```
+
+  </LinkedTabItem>
+</Tabs>
+
+Check that `out/preview/` contains **`plugin.json`** and **`plugin.wasm`**.
+The manifest identifies the plugin. The component contains the code Pearl
+runs. A `.core.wasm` file is an intermediate result, not a component.
+
+<details>
+<summary>Which tool versions should I use?</summary>
+
+We tested `wasm-tools` 1.264.0 and, for C and Zig, Zig 0.17.1 and
+`wit-bindgen` 0.63.0. If your packages don't work, compare the versions in
+[Pearl's tutorials](https://github.com/Seafoam-Labs/pearl/blob/main/docs/tutorials/README.md#tools-you-need):
+[Zig 0.17.1](https://ziglang.org/download/),
+[wit-bindgen 0.62.0](https://github.com/bytecodealliance/wit-bindgen/releases/tag/v0.62.0)
+and [wasm-tools 1.259.0](https://github.com/bytecodealliance/wasm-tools/releases/tag/v1.259.0).
+
+Extract the archive for the computer you're building on. Keep Zig's `lib`
+folder with the executable. Put the directory containing the tool first on
+`PATH` in this terminal. For example, adjust this path to your actual directory:
+
+```bash wrap
+export PATH="$HOME/Downloads/wasm-tools-1.259.0-x86_64-linux:$PATH"
+```
+
+Check the version again. Closing the terminal undoes the `PATH` change.
+Pearl's [full example builder](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/build-examples.py)
+checks exact versions and expects additional dependencies. You don't need it
+for these individual builds.
+
+</details>
+
+## Test a click without installing
+
+**Leave `out/preview/` in the workspace.** The bundled examples keep Pearl's own IDs.
+Installing one in your personal plugin folder would take priority over the
+system copy, even if you renamed the folder.
+
+Run the block below only on the example you just built and trust. It uses
+the `Guest` class from [Pearl's integration test](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/tests/integration/test_plugin_host.py)
+to run the component in the real host, without a Settings review or a change
+to your bar. It prints the initial text, simulates a click and sends one
+timer event if the plugin asks for one.
+
+<details>
+<summary>Run the click test in Bash</summary>
+
+```bash wrap preserveIndent=false
+python3 - <<'PY'
+import sys
+from pathlib import Path
+from shutil import which
+
+sys.path.insert(0, 'pearl/tests/integration')
+from test_plugin_host import Guest
+
+host = which('pearl-plugin-host') or which('pearl-plugin-host-git')
+if not host:
+    raise SystemExit('Pearl plugin host not found')
+package = Path('out/preview').resolve()
+if not all((package / f).is_file() for f in ('plugin.json', 'plugin.wasm')):
+    raise SystemExit('Build the example successfully first')
+
+guest = Guest(host, package)
+def send(kind, **args):
+    reply = guest.call(kind, **args)
+    if reply.get('error_code'):
+        raise SystemExit(reply['error_code'])
+    print(' '.join(node['text'] for node in reply['scene']['nodes']))
+    return reply
+
+try:
+    start = send('activate')
+    button = next(n for n in start['scene']['nodes'] if n['kind'] == 'button')
+    if send('click', node=button['id'])['timer_ms']:
+        send('timer')
+    guest.call('deactivate')
+finally:
+    guest.close()
+PY
+```
+
+</details>
+
+Compare your output with the example you picked:
+
+- **Counter (Rust):** `Rust clicks: 0` then `Rust clicks: 1`.
+- **Counter (Zig):** `Zig clicks: 0` then `Zig clicks: 1`.
+- **Countdown (C):** `1:00 Start`, `1:00 Pause`, then `0:59 Pause`.
+  The test sends the tick immediately. It doesn't read your desktop settings.
+
+## Change one line
+
+Open the file for your example in a text editor. Edit the downloaded source,
+not the installed package or anything under `out/`.
+
+- **Rust:** in `pearl/plugins/examples/counter-rust/src/lib.rs`, change
+  `COUNT.fetch_add(1, Ordering::Relaxed)` to `COUNT.fetch_add(2, Ordering::Relaxed)`.
+- **Zig:** in `pearl/plugins/examples/counter-zig/plugin.zig`, change
+  `count +%= 1` to `count +%= 2`.
+- **C:** in `pearl/plugins/examples/timer-c/plugin.c`, change the button text
+  `"Pause"` to `"Hold"`. Leave `"Start"` alone.
+
+Save the file. Repeat [your build block](#build-one-example) and
+[the click test](#test-a-click-without-installing). One click should now
+show `Rust clicks: 2` or `Zig clicks: 2`. The countdown should end the test
+at `0:59 Hold`.
+
+Run `git -C pearl diff -- plugins/examples` to see your edit. To undo it,
+reverse that one change in the editor and rebuild. Nothing on your bar needs
+restoring.
+
+See what happens inside the [Rust counter](/pearl/plugins/development/#rust),
+[Zig counter](/pearl/plugins/development/#zig) or
+[C countdown](/pearl/plugins/development/#c). If a build failed,
+[check the component and the error message](/pearl/plugins/development/#diagnose-a-failed-build-or-update).
+
+## Make it your own
+
+Suppose you do five reps per set and rest for 30 seconds between sets.
+Turn either counter into a button that adds five reps, or use the countdown
+as a rest timer. Pick the language you just tested.
+
+### Copy the source
+
+From the original `pearl-work/`, run this once in Bash with `tar` installed.
+It copies the examples from the GitHub release you downloaded, without your
+earlier edits, and switches to `pearl-work/workout/`.
+
+```bash wrap
+(
+  set -o pipefail
+  if [ ! -d pearl/.git ]; then
+    echo 'Start in the original pearl-work/ folder.' >&2
+    exit 1
+  fi
+  mkdir workout || exit 1
+  git -C pearl archive --prefix=pearl/ v1.1.6 \
+    LICENSE plugins/wit tests/integration/test_plugin_host.py \
+    plugins/examples/{counter-rust,counter-zig,timer-c} |
+    tar -x -C workout
+) && cd workout
+```
+
+If the command fails, stop. It won't overwrite an existing `workout/`.
+Run `pwd` and check that the path ends in `pearl-work/workout/` before
+editing or building. Keep the folder layout so the build can find `wit/`.
+
+### Change the name and behavior
+
+Inside `workout/`, open `pearl/plugins/examples/` in a text editor.
+In your example's `plugin.json`, set `version` to `"1.0.0"`. The `name`
+appears in Settings. The code controls the text on the bar.
+
+Pearl uses the `id` to tell plugins apart. Use one of the local IDs below
+for practice. If you plan to share your plugin, pick a unique ID for your
+project now and keep it for future versions. A short ID like `alex.reps`
+works well. Start with a letter and avoid spaces.
+
+- **Rust:** In `counter-rust/plugin.json`, use `"local.reps-rust"` for `id`
+  and `"Reps (Rust)"` for `name`. In `counter-rust/src/lib.rs`, replace
+  `"Rust clicks: {}"` with `"Reps: {}"` and change `COUNT.fetch_add(1, Ordering::Relaxed)`
+  to `COUNT.fetch_add(5, Ordering::Relaxed)`.
+- **Zig:** In `counter-zig/plugin.json`, use `"local.reps-zig"` for `id`
+  and `"Reps (Zig)"` for `name`. In `counter-zig/plugin.zig`, replace
+  `"Zig clicks: {d}"` with `"Reps: {d}"` and change `count +%= 1` to `count +%= 5`.
+- **C:** In `timer-c/plugin.json`, use `"local.rest-c"` for `id` and
+  `"Rest timer"` for `name`. Change the `seconds` setting's `default` from
+  `"60"` to `"30"`. In `timer-c/plugin.c`, replace `"Start"` with `"Rest"`
+  and change `static unsigned seconds = 60;` to `static unsigned seconds = 30;`.
+  The terminal test uses this starting value because it sends no settings.
+
+### Run both versions together
+
+Save your edits. From `pearl-work/workout/`, repeat **only** your
+[build block](#build-one-example) and the [click test](#test-a-click-without-installing).
+The counter should print `Reps: 0` then `Reps: 5`. The timer should print
+`0:30 Rest`, `0:30 Pause`, then `0:29 Pause`.
+
+1. Open `out/preview/plugin.json`. If the ID doesn't match your new one,
+   **don't install it**. Check your working folder and rebuild. Renaming a
+   folder won't change the ID.
+2. In your file manager, create a folder inside `workout/` named after your
+   ID, such as `local.reps-zig`. Copy just `plugin.json` and `plugin.wasm`
+   from `out/preview/` into it. Check that the ID and destination folder are
+   unused, then [install that folder](/pearl/docs/plugins/#installing-plugins).
+3. In **Settings → Plugins**, [review and enable your copy](/pearl/docs/plugins/#approving-and-enabling).
+   Check its name, ID and user path. Enable the original too. Click **Reps: 0**
+   or **Rest**. Your copy should show **Reps: 5** or start counting down.
+   The original should stay unchanged.
+
+You can [update or remove your copy](/pearl/docs/plugins/#update-or-remove-a-plugin-you-installed)
+without touching the original. [Before sharing changes](/pearl/plugins/development/#before-sharing-changes),
+keep Pearl's [LICENSE](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/LICENSE)
+and notices, say what you changed and when, and include the matching source
+and build instructions.
+
+<details>
+<summary>Sources</summary>
+
+- [Pearl 1.1.6 examples](https://github.com/Seafoam-Labs/pearl/tree/v1.1.6/plugins/examples) and [host tests](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/tests/integration/test_plugin_host.py)
+- [Pearl tutorials](https://github.com/Seafoam-Labs/pearl/tree/main/docs/tutorials) and [plugin interface](https://github.com/Seafoam-Labs/pearl/blob/v1.1.6/plugins/wit/plugin.wit)
+- Devario packages: [Git](https://repo.seafoam-labs.org/package/devario-core/x86_64/git), [Python](https://repo.seafoam-labs.org/package/devario-development/x86_64/python), [wasm-tools](https://repo.seafoam-labs.org/package/devario-core/x86_64/wasm-tools), [Zig](https://repo.seafoam-labs.org/package/devario-core/x86_64/zig) and [wit-bindgen](https://repo.seafoam-labs.org/package/devario-core/x86_64/wit-bindgen)
+- Rust packages: [rust](https://repo.seafoam-labs.org/package/devario-core/x86_64/rust), [rust-wasm](https://repo.seafoam-labs.org/package/devario-core/x86_64/rust-wasm) and [rustup](https://repo.seafoam-labs.org/package/devario-development/x86_64/rustup)
+
+</details>

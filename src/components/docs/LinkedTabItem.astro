@@ -1,0 +1,59 @@
+---
+import { TabItem } from "@astrojs/starlight/components";
+
+interface Props {
+  id: string;
+  label: string;
+}
+
+const { id, label } = Astro.props;
+---
+
+<TabItem label={label}>
+  <div id={id} data-tab-anchor>
+    <slot />
+  </div>
+</TabItem>
+
+<style>
+  /* Keep the tab bar in view when following a link to this panel. */
+  [data-tab-anchor],
+  :global([role="tabpanel"]:has(> [data-tab-anchor])) {
+    scroll-margin-block-start: 4rem;
+  }
+</style>
+
+<script>
+  // Starlight links to the panel, while the guides link to its named anchor.
+  const panelsByHash = new Map<string, HTMLElement>();
+  for (const anchor of document.querySelectorAll("[data-tab-anchor]")) {
+    const panel = anchor.closest<HTMLElement>('[role="tabpanel"]');
+    if (!panel) continue;
+    const hash = `#${anchor.id}`;
+    panelsByHash.set(hash, panel);
+    panelsByHash.set(`#${panel.id}`, panel);
+
+    // Starlight toggles hidden for both mouse and keyboard selections.
+    new MutationObserver(() => {
+      if (panel.hidden) return;
+      const linked = panelsByHash.get(location.hash);
+      if (linked?.hidden && linked.parentElement === panel.parentElement) {
+        history.replaceState(history.state, "", hash);
+      }
+    }).observe(panel, { attributeFilter: ["hidden"] });
+  }
+
+  function revealLinkedTab() {
+    const panel = panelsByHash.get(location.hash);
+    if (!panel?.hidden) return;
+    const tabId = panel.getAttribute("aria-labelledby");
+    if (!tabId) return;
+    document.getElementById(tabId)?.click();
+    panel.scrollIntoView();
+  }
+
+  customElements.whenDefined("starlight-tabs").then(() => {
+    revealLinkedTab();
+    window.addEventListener("hashchange", revealLinkedTab);
+  });
+</script>
