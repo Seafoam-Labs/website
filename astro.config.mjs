@@ -177,6 +177,15 @@ export default defineConfig({
               label: "Documentation",
               items: [{ autogenerate: { directory: "pearl/docs" } }],
             },
+            {
+              label: "Plugins",
+              items: [
+                "pearl/plugins",
+                "pearl/docs/plugins",
+                "pearl/plugins/create",
+                "pearl/plugins/development",
+              ],
+            },
             ...makeChangelogsSidebarLinks([
               {
                 type: "all",
