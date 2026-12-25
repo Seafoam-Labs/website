@@ -1,32 +1,12 @@
 ---
-import { getEntry, render } from "astro:content";
-import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
-import { Aside } from "@astrojs/starlight/components";
-
-const entry = await getEntry("remoteConfigs", "aqueous-input-toml");
-
-if (!entry || !entry.rendered) {
-  throw new Error("Failed to load the Aqueous input.toml reference.");
-}
-
-const { Content } = await render(entry);
+import AqueousConfigReference from "../../../../layouts/AqueousConfigReference.astro";
 ---
 
-<StarlightPage
-  frontmatter={{ title: entry.data.title, tableOfContents: false }}
->
-  <Aside type="note">
-    Fetched directly from the Aqueous repository on every build, so this always
-    reflects the latest <code>input.toml</code>. See the{" "}
-    <a href={entry.data.sourceUrl}>source on GitHub</a>.
-  </Aside>
-
+<AqueousConfigReference name="input">
   <p>
     For drawing tablets, see the{" "}
     <a href="/aqueous/tablets/">tablet setup guide</a>
     for output mapping, <code>aqueousctl</code> configuration generation, and
     troubleshooting.
   </p>
-
-  <Content />
-</StarlightPage>
+</AqueousConfigReference>

@@ -15,6 +15,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Seafoam Labs",
+      routeMiddleware: "./src/docs-route-middleware.ts",
       editLink: {
         baseUrl: "https://github.com/Seafoam-Labs/website/edit/main/",
       },
@@ -79,6 +80,7 @@ export default defineConfig({
           href: "https://github.com/Seafoam-Labs",
         },
       ],
+      // Open project groups by default. Nested groups expand along the active guide's path.
       sidebar: [
         { slug: "welcome" },
         {
@@ -88,7 +90,15 @@ export default defineConfig({
             "shelly-alpm/installation",
             {
               label: "Documentation",
-              items: [{ autogenerate: { directory: "shelly-alpm/docs" } }],
+              collapsed: true,
+              items: [
+                {
+                  autogenerate: {
+                    directory: "shelly-alpm/docs",
+                    collapsed: true,
+                  },
+                },
+              ],
             },
             ...makeChangelogsSidebarLinks([
               {
@@ -120,7 +130,7 @@ export default defineConfig({
         {
           label: "Starfish",
           items: [
-            { autogenerate: { directory: "starfish" } },
+            { autogenerate: { directory: "starfish", collapsed: true } },
             ...makeChangelogsSidebarLinks([
               {
                 type: "all",
@@ -133,9 +143,10 @@ export default defineConfig({
         {
           label: "Aqueous",
           items: [
-            { autogenerate: { directory: "aqueous" } },
+            { autogenerate: { directory: "aqueous", collapsed: true } },
             {
               label: "Config References",
+              collapsed: true,
               items: [
                 {
                   link: "aqueous/docs/toml/wm/",
@@ -175,7 +186,10 @@ export default defineConfig({
             "pearl/installation",
             {
               label: "Documentation",
-              items: [{ autogenerate: { directory: "pearl/docs" } }],
+              collapsed: true,
+              items: [
+                { autogenerate: { directory: "pearl/docs", collapsed: true } },
+              ],
             },
             ...makeChangelogsSidebarLinks([
               {
@@ -193,6 +207,7 @@ export default defineConfig({
             "sched-ext/installation",
             {
               label: "Documentation",
+              collapsed: true,
               items: [
                 "sched-ext/docs/usage",
                 "sched-ext/docs/configuration",
@@ -201,6 +216,7 @@ export default defineConfig({
             },
             {
               label: "helicoprion",
+              collapsed: true,
               items: [
                 {
                   slug: "helicoprion/overview",
@@ -214,7 +230,7 @@ export default defineConfig({
         {
           label: "Pori",
           items: [
-            { autogenerate: { directory: "pori" } },
+            { autogenerate: { directory: "pori", collapsed: true } },
             ...makeChangelogsSidebarLinks([
               {
                 type: "all",
@@ -235,9 +251,15 @@ export default defineConfig({
         Header: "./src/components/overrides/Header.astro",
         Search: "./src/components/overrides/Search.astro",
         MobileMenuToggle: "./src/components/overrides/MobileMenuToggle.astro",
+        MobileMenuFooter: "@astrojs/starlight/components/LanguageSelect.astro",
         Sidebar: "./src/components/overrides/Sidebar.astro",
+        MobileTableOfContents:
+          "./src/components/overrides/MobileTableOfContents.astro",
+        TableOfContents: "./src/components/overrides/TableOfContents.astro",
+        MarkdownContent: "./src/components/overrides/MarkdownContent.astro",
         PageTitle: "./src/components/overrides/PageTitle.astro",
         PageFrame: "./src/components/overrides/PageFrame.astro",
+        TwoColumnContent: "./src/components/overrides/TwoColumnContent.astro",
         SocialIcons: "./src/components/overrides/SocialIcons.astro",
         Footer: "./src/components/overrides/Footer.astro",
       },

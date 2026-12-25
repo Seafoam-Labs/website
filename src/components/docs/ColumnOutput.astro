@@ -1,0 +1,33 @@
+---
+interface Props {
+  labelledby: string;
+}
+
+const { labelledby } = Astro.props;
+---
+
+<div
+  class="column-output"
+  role="region"
+  aria-labelledby={labelledby}
+  tabindex="0"
+>
+  <slot />
+</div>
+
+<style>
+  .column-output {
+    overflow-x: auto;
+  }
+
+  .column-output:focus-visible {
+    outline: 2px solid var(--sf-focus);
+    outline-offset: 2px;
+  }
+
+  /* The whole diagram scrolls together and its inner pre needs no second tab stop. */
+  .column-output :global(.expressive-code) {
+    inline-size: max-content;
+    min-inline-size: 100%;
+  }
+</style>

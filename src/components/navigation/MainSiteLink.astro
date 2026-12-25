@@ -1,0 +1,25 @@
+---
+import ExternalLink from "../../assets/icons/external-link.svg";
+
+const { siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<a class="main-site-link sf-action sf-action--secondary" href={siteTitleHref}>
+  <span>Go to Seafoam Labs</span>
+  <ExternalLink aria-hidden="true" focusable="false" />
+</a>
+
+<style>
+  .main-site-link {
+    position: relative;
+    min-block-size: 0;
+    padding: 0.5rem var(--docs-return-padding, 1rem);
+  }
+
+  /* Match the masthead's hit target as text grows around the compact outline. */
+  .main-site-link::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - max(22px, 1.375rem))) 0;
+  }
+</style>

@@ -1,0 +1,193 @@
+---
+import Default from "@astrojs/starlight/components/TableOfContents.astro";
+import OnThisPageIcon from "../../assets/icons/on-this-page.svg";
+import ReaderOutlineList from "../docs/reader/ReaderOutlineList.astro";
+
+const { hasSidebar, toc } = Astro.locals.starlightRoute;
+---
+
+{hasSidebar && toc ? (
+  <nav class="docs-page-outline" aria-labelledby="starlight__on-this-page">
+    <h2>
+      <a href="#_top">
+        <span id="starlight__on-this-page">
+          <OnThisPageIcon aria-hidden="true" focusable="false" />
+          {Astro.locals.t("tableOfContents.onThisPage")}
+        </span>
+        <span class="sr-only"> — Back to top</span>
+      </a>
+    </h2>
+    <ReaderOutlineList items={toc.items} />
+  </nav>
+) : (
+  <Default />
+)}
+
+<script>
+  const outline = document.querySelector(".docs-page-outline");
+  const article = document.querySelector("main");
+  if (outline && article) {
+    const destinations = [...outline.querySelectorAll("a")].flatMap((link) => {
+      const id = link.getAttribute("href")?.slice(1);
+      const heading = id && document.getElementById(id);
+      if (!heading || !article.contains(heading)) return [];
+      // A jump to the H1 clears selection even when it shares a scroll limit with a section.
+      return [{ heading, sectionLink: id === "_top" ? undefined : link }];
+    });
+    const desktop = matchMedia("screen and (width >= 62rem)");
+    const root = document.documentElement;
+    const header = document.querySelector(".page > .header");
+    let current: HTMLAnchorElement | undefined;
+    let requested: (typeof destinations)[number] | undefined;
+    let frame = 0;
+
+    function update() {
+      frame = 0;
+      if (!desktop.matches) return;
+      const viewport = root.clientHeight;
+      const maxScroll = root.scrollHeight - viewport;
+      const atBottom = window.scrollY >= maxScroll - 1;
+      const line = Math.max(
+        parseFloat(getComputedStyle(root).scrollPaddingTop),
+        header?.getBoundingClientRect().bottom ?? 0,
+      );
+      let active = destinations[0];
+      if (window.scrollY > 1) {
+        for (const destination of destinations) {
+          if (destination.heading.getBoundingClientRect().top > line + 1) break;
+          active = destination;
+        }
+      }
+
+      // Several native fragment jumps can share the last possible scroll position.
+      // Leaving that position returns ownership to ordinary reading scroll.
+      if (atBottom) {
+        const last = destinations.at(-1);
+        if (
+          maxScroll > 1 &&
+          last &&
+          last.heading.getBoundingClientRect().top < viewport
+        )
+          active = last;
+        if (requested) {
+          const top = requested.heading.getBoundingClientRect().top;
+          if (top >= line - 1 && top < viewport) active = requested;
+        }
+      } else {
+        requested = undefined;
+      }
+
+      if (current === active?.sectionLink) return;
+      current?.removeAttribute("aria-current");
+      current = active?.sectionLink;
+      current?.setAttribute("aria-current", "location");
+    }
+
+    function schedule() {
+      if (!frame && desktop.matches) frame = requestAnimationFrame(update);
+    }
+    function followFragment() {
+      const target = document.querySelector(":target");
+      requested = destinations.find(({ heading }) => heading === target);
+      schedule();
+    }
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("pageshow", followFragment);
+    window.addEventListener("hashchange", followFragment);
+    // Following the same fragment again can jump without a hashchange.
+    document.addEventListener("click", (event) => {
+      if (
+        event.defaultPrevented ||
+        event.button ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link =
+        event.target instanceof Element ? event.target.closest("a") : null;
+      if (link?.hash && link.href === location.href) followFragment();
+    });
+    const layout = new ResizeObserver(schedule);
+    layout.observe(article);
+    if (header) layout.observe(header);
+    desktop.addEventListener("change", schedule);
+    followFragment();
+  }
+</script>
+
+<style>
+  @media screen and (width >= 62rem) {
+    .docs-page-outline {
+      color: var(--sf-text-muted);
+      font:
+        500 0.875rem/1.25rem var(--sl-font),
+        var(--sl-font-system);
+    }
+    .docs-page-outline h2 {
+      margin: 0 0 0.5rem;
+      color: var(--sf-text);
+      font: inherit;
+    }
+    #starlight__on-this-page {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+    #starlight__on-this-page :global(svg) {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+    .docs-page-outline :global(ul) {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .docs-page-outline :global(li > ul) {
+      margin-block-start: 0.25rem;
+      padding-inline-start: 1rem;
+      font-weight: 400;
+    }
+    .docs-page-outline :global(li:has(> ul) + li) {
+      margin-block-start: 0.5rem;
+    }
+    .docs-page-outline :global(a) {
+      display: block;
+      padding-block: 0.3125rem;
+      color: inherit;
+      font: inherit;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }
+    .docs-page-outline :global(li a[aria-current]) {
+      color: var(--sf-link);
+      font-weight: 600;
+    }
+    .docs-page-outline :global(a:focus-visible) {
+      outline: 2px solid var(--sf-focus);
+      outline-offset: 0;
+    }
+    @media (hover: hover) and (forced-colors: none) {
+      .docs-page-outline :global(li a:hover) {
+        color: var(--sf-text);
+      }
+      .docs-page-outline :global(li a[aria-current]:hover) {
+        color: var(--sf-link-hover);
+      }
+    }
+    @media (forced-colors: active) {
+      .docs-page-outline {
+        --sf-text: CanvasText;
+        --sf-text-muted: LinkText;
+        --sf-link: LinkText;
+        --sf-focus: Highlight;
+      }
+      .docs-page-outline :global(li a[aria-current]) {
+        text-decoration: underline;
+      }
+    }
+  }
+</style>

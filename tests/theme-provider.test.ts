@@ -80,6 +80,9 @@ function initializePreferences(options: EnvironmentOptions = {}) {
   };
   const document = {
     documentElement: { dataset },
+    querySelectorAll() {
+      return [];
+    },
     addEventListener(
       event: string,
       listener: (event: { target: unknown }) => void,

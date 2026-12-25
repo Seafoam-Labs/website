@@ -4,14 +4,22 @@ import LanguageSelect from "virtual:starlight/components/LanguageSelect";
 import Search from "virtual:starlight/components/Search";
 import SiteTitle from "virtual:starlight/components/SiteTitle";
 import SocialIcons from "virtual:starlight/components/SocialIcons";
+import MainSiteLink from "../navigation/MainSiteLink.astro";
 import ProjectsMenu from "../navigation/ProjectsMenu.astro";
+import DocsSiteMenu from "../navigation/DocsSiteMenu.astro";
 import SiteMenu from "../navigation/SiteMenu.astro";
-import { sitePages } from "../../data/navigation";
+import ReaderBreadcrumbButton from "../docs/reader/ReaderBreadcrumbButton.astro";
+import {
+  docsHomeHref,
+  docsProjectsHref,
+  sitePages,
+} from "../../data/navigation";
 
 const shouldRenderSearch =
   config.pagefind ||
   config.components.Search !== "@astrojs/starlight/components/Search.astro";
-const { hasSidebar, siteTitleHref } = Astro.locals.starlightRoute;
+const { hasSidebar, siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+const homeHref = hasSidebar ? docsHomeHref : siteTitleHref;
 const isHomepage = Astro.url.pathname === "/";
 const currentPath = Astro.url.pathname.endsWith("/")
   ? Astro.url.pathname
@@ -25,68 +33,104 @@ const currentPath = Astro.url.pathname.endsWith("/")
     data-homepage={isHomepage ? "" : undefined}
     aria-label="Primary"
   >
-    <div class="site-menu site-menu--leading">
-      <SiteMenu includeProjects />
-    </div>
-    <SiteTitle />
+    {!hasSidebar && (
+      <div class="site-menu site-menu--leading">
+        <SiteMenu includeProjectDisclosure />
+      </div>
+    )}
+    {hasSidebar ? (
+      <div class="header-brand">
+        <a class="site-title wiki-brand sl-flex" href={docsHomeHref}>
+          <span translate="no">{siteTitle} Docs</span>
+        </a>
+      </div>
+    ) : (
+      <SiteTitle />
+    )}
     <a
       class="home-link sf-nav-link"
-      href={siteTitleHref}
-      aria-current={siteTitleHref === currentPath ? "page" : undefined}
+      href={homeHref}
+      aria-current={homeHref === currentPath ? "page" : undefined}
       data-desktop-navigation
     >
       Home
     </a>
-    <ProjectsMenu />
-    <div class="page-links" data-desktop-navigation>
-      {sitePages.map(({ href, label }) => (
+    {hasSidebar ? (
+      <div class="docs-projects-menu" data-hover-disclosure>
         <a
-          class="sf-nav-link"
-          {href}
-          aria-current={href === currentPath ? "page" : undefined}
+          class="docs-projects-link sf-nav-link"
+          href={docsProjectsHref}
+          data-desktop-navigation
         >
-          {label}
+          Projects
         </a>
-      ))}
-    </div>
-    {shouldRenderSearch && (
-      <div class="header-search">
-        <Search />
+        <ProjectsMenu />
+      </div>
+    ) : (
+      <ProjectsMenu />
+    )}
+    {!hasSidebar && (
+      <div class="page-links" data-desktop-navigation>
+        {sitePages.map(({ href, label }) => (
+          <a
+            class="sf-nav-link"
+            {href}
+            aria-current={href === currentPath ? "page" : undefined}
+          >
+            {label}
+          </a>
+        ))}
       </div>
     )}
-    <div class="header-socials" data-desktop-navigation>
-      <SocialIcons />
+    <div class="header-utilities">
+      {shouldRenderSearch && (
+        <div class="header-search">
+          <Search />
+        </div>
+      )}
+      {hasSidebar ? (
+        <div class="desktop-site-return" data-desktop-navigation>
+          <MainSiteLink />
+        </div>
+      ) : (
+        <div class="header-socials" data-desktop-navigation>
+          <SocialIcons />
+        </div>
+      )}
     </div>
     <div class="site-menu site-menu--trailing">
-      <SiteMenu />
+      {hasSidebar ? <DocsSiteMenu /> : <SiteMenu />}
     </div>
     {config.isMultilingual && <LanguageSelect />}
   </nav>
 </div>
+{hasSidebar && <ReaderBreadcrumbButton />}
 
 <script>
+  import { docsProjectsHref } from "../../data/navigation";
   import {
     clampScrollY,
     createHeaderScrollState,
     overlapsHeader,
     updateHeaderScrollState,
-    wikiSidebarTop,
   } from "../../utils/header-scroll";
 
   for (const header of document.querySelectorAll<HTMLElement>(".site-header")) {
     const frame = header.closest<HTMLElement>(".page > .header");
+    const page = frame?.parentElement;
     const siteTriggers = [
       ...header.querySelectorAll<HTMLElement>(
-        ".site-menu > .navigation-disclosure > summary",
+        ".site-menu > .navigation-disclosure > summary, .docs-menu-trigger",
       ),
     ];
     const logoLink = header.querySelector<HTMLAnchorElement>(".site-title");
     const projectsDisclosure = header.querySelector<HTMLDetailsElement>(
-      ":scope > .navigation-disclosure",
+      ":scope > .navigation-disclosure, .docs-projects-menu > details",
     );
     const projectsTrigger = projectsDisclosure?.querySelector("summary");
-    if (!frame || siteTriggers.length === 0 || !logoLink) continue;
+    if (!frame || !page || siteTriggers.length === 0 || !logoLink) continue;
 
+    const siteMenu = header.querySelector<HTMLDialogElement>("#docs-site-menu");
     const disclosures = header.querySelectorAll<HTMLDetailsElement>(
       ".navigation-disclosure",
     );
@@ -97,38 +141,60 @@ const currentPath = Astro.url.pathname.endsWith("/")
     const sidebar = document.getElementById("starlight__sidebar");
     const sidebarClose =
       sidebar?.querySelector<HTMLButtonElement>(".sidebar-close");
-    const docsButton =
-      document.querySelector<HTMLButtonElement>(".docs-menu-toggle");
+    const breadcrumb = frame.querySelector<HTMLButtonElement>(
+      ".reader-breadcrumbs",
+    );
+    const currentGuide = sidebar?.querySelector<HTMLAnchorElement>(
+      'a[aria-current="page"]',
+    );
+    let mobileDrawerOpen = false;
+    let sectionDestination: { heading: HTMLElement; hash: string } | undefined;
     const headerContent = header.closest<HTMLElement>(".header-content");
     const root = document.documentElement;
-    const autoHideViewport = window.matchMedia(
-      "screen and (min-width: 72rem) and (height > 32rem)",
-    );
+    const autoHideViewport = window.matchMedia("screen and (height > 32rem)");
+    const readerViewport = window.matchMedia("(width < 62rem)");
+    const compactViewport = window.matchMedia("(width < 72rem)");
     let autoHideEnabled = false;
     let headerHeight = frame.getBoundingClientRect().height;
-    let safeAreaTop = 0;
-    let capsuleBounds = { top: 0, right: 0, bottom: 0, left: 0 };
+    let controlBounds: DOMRect | undefined;
     let scrollState = createHeaderScrollState(window.scrollY);
     const activePointers = new Set<number>();
     let pendingUpdate = 0;
     let needsMeasurement = false;
 
-    const closeDisclosures = (except?: HTMLDetailsElement) => {
+    const closeDisclosures = (
+      except?: HTMLDetailsElement | HTMLDialogElement,
+    ) => {
+      if (siteMenu?.open && siteMenu !== except) siteMenu.close();
       for (const disclosure of disclosures) {
         if (disclosure !== except) disclosure.open = false;
       }
     };
 
-    header.addEventListener("navigation-disclosure-toggle", (event) => {
-      const disclosure = event.target;
-      if (!(disclosure instanceof HTMLDetailsElement)) return;
+    // Following the Projects anchor on Welcome keeps the same document and masthead.
+    header.addEventListener("click", (event) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("a")?.getAttribute("href") === docsProjectsHref
+      )
+        closeDisclosures();
+    });
+
+    const handleMenuToggle = (
+      disclosure: HTMLDetailsElement | HTMLDialogElement,
+    ) => {
       if (disclosure.open) {
         closeDisclosures(disclosure);
         search?.dispatchEvent(new Event("site-search-dismiss"));
         if (sidebar?.matches(":popover-open")) sidebar.hidePopover();
       }
       updateScrollState(true, disclosure.open);
+    };
+    header.addEventListener("navigation-disclosure-toggle", (event) => {
+      if (event.target instanceof HTMLDetailsElement)
+        handleMenuToggle(event.target);
     });
+    siteMenu?.addEventListener("toggle", () => handleMenuToggle(siteMenu));
 
     header.addEventListener("site-search-open", () => {
       header.setAttribute("data-search-open", "");
@@ -142,18 +208,93 @@ const currentPath = Astro.url.pathname.endsWith("/")
       updateScrollState(true);
     });
 
+    const focusGuideInPane = (
+      pane: HTMLElement,
+      guide: HTMLElement,
+      spaceAbove: number,
+    ) => {
+      guide.focus({ preventScroll: true });
+      // Only scroll the pane so the article keeps its reading position.
+      pane.scrollTop +=
+        guide.getBoundingClientRect().top -
+        pane.getBoundingClientRect().top -
+        spaceAbove;
+    };
+
     sidebar?.addEventListener("beforetoggle", (event) => {
+      // Starlight makes the article inert. Release the masthead as soon as Search or a dismissal closes the drawer.
+      frame.inert = readerViewport.matches && event.newState === "open";
       if (event.newState !== "open") return;
-      search?.dispatchEvent(new Event("site-search-dismiss"));
-      if (
-        [...disclosures].some((disclosure) =>
-          disclosure.contains(document.activeElement),
-        )
+      mobileDrawerOpen = true;
+      for (
+        let group = currentGuide?.closest("details");
+        group;
+        group = group.parentElement?.closest("details")
       )
-        docsButton?.focus();
+        group.open = true;
+      search?.dispatchEvent(new Event("site-search-dismiss"));
       closeDisclosures();
     });
-
+    sidebar?.addEventListener("click", (event) => {
+      if (
+        !readerViewport.matches ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>(".docs-guide-sections a")
+          : null;
+      if (!link) return;
+      const heading = document.getElementById(
+        decodeURIComponent(link.hash.slice(1)),
+      );
+      if (!heading) return;
+      event.preventDefault();
+      sectionDestination = { heading, hash: link.hash };
+      sidebar.hidePopover();
+    });
+    sidebar?.addEventListener("toggle", (event) => {
+      const open = event.newState === "open";
+      breadcrumb?.setAttribute("aria-expanded", String(open));
+      if (readerViewport.matches) {
+        if (open) {
+          if (currentGuide) {
+            const titleHeight =
+              sidebarClose?.parentElement?.getBoundingClientRect().height ?? 0;
+            const precedingGuides = Math.min(72, sidebar.clientHeight * 0.15);
+            focusGuideInPane(
+              sidebar,
+              currentGuide,
+              titleHeight + precedingGuides,
+            );
+          } else sidebarClose?.focus({ preventScroll: true });
+        } else {
+          if (sectionDestination) {
+            const { heading, hash } = sectionDestination;
+            sectionDestination = undefined;
+            // Wait for Starlight to release the article's inert state on close.
+            requestAnimationFrame(() => {
+              if (location.hash !== hash) location.hash = hash;
+              heading.focus({ preventScroll: true });
+              (
+                heading.closest(".sl-heading-wrapper") ?? heading
+              ).scrollIntoView({ block: "start", behavior: "instant" });
+            });
+          } else if (
+            !header.hasAttribute("data-search-open") &&
+            !siteMenu?.open &&
+            ![...disclosures].some((item) => item.open)
+          ) {
+            breadcrumb?.focus({ preventScroll: true });
+          }
+          mobileDrawerOpen = false;
+        }
+      }
+    });
     const focusDesktopCounterpart = (focused: Element | null) => {
       const destination = focused?.closest("a")?.href;
       const counterpart = [
@@ -164,8 +305,8 @@ const currentPath = Astro.url.pathname.endsWith("/")
       (counterpart ?? logoLink).focus();
     };
 
-    const focusSiteMenu = () => {
-      siteTriggers.find((trigger) => trigger.checkVisibility())?.focus();
+    const focusSiteMenu = (options: FocusOptions = { preventScroll: true }) => {
+      siteTriggers.find((trigger) => trigger.checkVisibility())?.focus(options);
     };
 
     // CSS can hide a focused control before ResizeObserver runs.
@@ -175,8 +316,15 @@ const currentPath = Astro.url.pathname.endsWith("/")
       if (!(focused instanceof HTMLElement) || focused.checkVisibility())
         return;
 
+      // CSS may blur the compact link while its modal still blocks the desktop target.
       if (
-        focused.closest(".site-projects") &&
+        siteMenu?.open &&
+        siteMenu.contains(focused) &&
+        !readerViewport.matches
+      )
+        siteMenu.close();
+      if (
+        focused.closest("[data-menu-project]") &&
         projectsTrigger?.checkVisibility()
       ) {
         projectsTrigger.focus();
@@ -192,31 +340,37 @@ const currentPath = Astro.url.pathname.endsWith("/")
         }
       } else if ([...desktopGroups].some((group) => group.contains(focused))) {
         focusSiteMenu();
-      } else if (focused === docsButton || focused === sidebarClose) {
-        const sidebarLink =
-          sidebar?.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ??
-          sidebar?.querySelector("a");
+      } else if (focused === sidebarClose || focused === breadcrumb) {
+        const sidebarLink = currentGuide ?? sidebar?.querySelector("a");
         sidebarLink?.focus();
-      } else if (sidebar?.contains(focused) && !sidebar.checkVisibility()) {
-        docsButton?.focus();
+      } else if (
+        !mobileDrawerOpen &&
+        sidebar?.contains(focused) &&
+        !sidebar.checkVisibility()
+      ) {
+        if (readerViewport.matches && breadcrumb)
+          breadcrumb.focus({ preventScroll: true });
+        else focusSiteMenu({ preventScroll: true });
       }
     });
 
     let navigationLayout = getComputedStyle(header)
-      .getPropertyValue("--sf-navigation-layout")
+      .getPropertyValue("--sf-navigation-mode")
       .trim();
     const updateScrollState = (immediate = false, reveal = false) => {
+      if (sidebar) return;
       const maxScrollY = root.scrollHeight - root.clientHeight;
       const scrollY = clampScrollY(window.scrollY, maxScrollY);
       const focused = document.activeElement;
-      const headerFocused = focused instanceof Node && header.contains(focused);
+      const headerFocused = header.contains(focused);
       const externalFocus =
         focused instanceof HTMLElement &&
         focused !== document.body &&
         focused !== root &&
         !headerFocused;
       const interactionActive =
-        headerFocused ||
+        (headerFocused &&
+          (!compactViewport.matches || focused?.matches(":focus-visible"))) ||
         activePointers.size > 0 ||
         header.hasAttribute("data-search-open") ||
         [...disclosures].some((disclosure) => disclosure.open);
@@ -232,17 +386,15 @@ const currentPath = Astro.url.pathname.endsWith("/")
       };
       const proposedState = updateHeaderScrollState(scrollState, scrollInput);
       const scrollOffset = Math.min(scrollY, headerHeight);
-      // Test the position we intend to show, including an attached bar's scroll offset.
-      const focusOverlaps = Boolean(
-        autoHideEnabled &&
-        !reveal &&
-        externalFocus &&
-        overlapsHeader(
-          focused.getBoundingClientRect(),
-          capsuleBounds,
-          proposedState.attached ? scrollOffset : 0,
-        ),
-      );
+      const attachedOffset = proposedState.attached ? scrollOffset : 0;
+      const focusBounds =
+        autoHideEnabled && !reveal && externalFocus
+          ? focused.getBoundingClientRect()
+          : null;
+      const focusOverlaps =
+        focusBounds !== null &&
+        controlBounds !== undefined &&
+        overlapsHeader(focusBounds, controlBounds, attachedOffset);
       if (focusOverlaps) {
         scrollState = updateHeaderScrollState(scrollState, {
           ...scrollInput,
@@ -254,8 +406,9 @@ const currentPath = Astro.url.pathname.endsWith("/")
 
       if (!autoHideEnabled || focusOverlaps || !activePointers.size) {
         header.style.removeProperty("transform");
+        page.style.removeProperty("--sf-mobile-header-offset");
       }
-      frame.style.setProperty("--sf-header-scroll", `${scrollOffset}px`);
+      root.style.setProperty("--sf-header-scroll", `${scrollOffset}px`);
       frame.toggleAttribute("data-scrolled", scrollOffset > 0);
       frame.toggleAttribute(
         "data-header-attached",
@@ -273,26 +426,21 @@ const currentPath = Astro.url.pathname.endsWith("/")
         "data-header-hidden",
         autoHideEnabled && scrollState.hidden,
       );
-      if (autoHideEnabled && sidebar) {
-        root.style.setProperty(
-          "--sf-wiki-sidebar-top",
-          `${wikiSidebarTop(headerHeight, safeAreaTop, scrollY)}px`,
-        );
-      }
     };
     const updateHeader = (resetScroll = false) => {
       const nextLayout = getComputedStyle(header)
-        .getPropertyValue("--sf-navigation-layout")
+        .getPropertyValue("--sf-navigation-mode")
         .trim();
       if (navigationLayout !== nextLayout) {
         const focused = document.activeElement;
         const focusedMenu = focused?.closest(".site-menu");
+        if (nextLayout === "desktop" && siteMenu?.open) siteMenu.close();
         for (const disclosure of disclosures) {
           if (!disclosure.querySelector("summary")?.checkVisibility())
             disclosure.open = false;
         }
         if (
-          focused?.closest(".site-projects") &&
+          focused?.closest("[data-menu-project]") &&
           projectsTrigger?.checkVisibility()
         ) {
           projectsTrigger.focus();
@@ -309,13 +457,9 @@ const currentPath = Astro.url.pathname.endsWith("/")
         }
         navigationLayout = nextLayout;
       }
-      if (docsButton?.checkVisibility()) {
-        document.documentElement.style.setProperty(
-          "--sf-docs-control-height",
-          docsButton.getBoundingClientRect().height + "px",
-        );
-      }
       headerHeight = frame.getBoundingClientRect().height;
+      root.style.setProperty("--sl-nav-height", `${headerHeight}px`);
+      if (sidebar) return;
       const nextAutoHideEnabled = autoHideViewport.matches;
       if (resetScroll || autoHideEnabled !== nextAutoHideEnabled) {
         scrollState = createHeaderScrollState(
@@ -325,25 +469,20 @@ const currentPath = Astro.url.pathname.endsWith("/")
       autoHideEnabled = nextAutoHideEnabled;
       if (headerContent) {
         const contentStyle = getComputedStyle(headerContent);
-        safeAreaTop =
-          Number.parseFloat(
-            contentStyle.getPropertyValue("--sf-header-safe-top"),
-          ) || 0;
+        // Test the capsule at its shown position, even while it moves.
         const bounds = header.getBoundingClientRect();
-        const top =
-          headerContent.getBoundingClientRect().top +
-          Number.parseFloat(contentStyle.paddingTop);
-        // Measure the shown position even while the capsule is translated away.
-        capsuleBounds = {
-          top,
-          bottom: top + bounds.height,
-          left: bounds.left,
-          right: bounds.right,
-        };
+        controlBounds = new DOMRect(
+          bounds.left,
+          Number.parseFloat(contentStyle.paddingTop),
+          bounds.width,
+          bounds.height,
+        );
       }
-      root.style.setProperty("--sl-nav-height", `${headerHeight}px`);
-      root.toggleAttribute("data-scroll-header", autoHideEnabled);
-      if (!autoHideEnabled) root.style.removeProperty("--sf-wiki-sidebar-top");
+      if (autoHideEnabled)
+        root.dataset.scrollHeader = compactViewport.matches
+          ? "compact"
+          : "desktop";
+      else delete root.dataset.scrollHeader;
       updateScrollState(true);
     };
 
@@ -361,24 +500,56 @@ const currentPath = Astro.url.pathname.endsWith("/")
       });
     };
 
-    document.addEventListener("focusin", () => updateScrollState(true));
+    document.addEventListener("focusin", () => {
+      updateScrollState(true, header.contains(document.activeElement));
+    });
     document.addEventListener("focusout", () => {
       // A blur without a new focus target still releases the interaction hold.
       queueMicrotask(() => updateScrollState(true));
     });
-    header.addEventListener("pointerdown", (event) => {
-      // Keep the pressed control under the pointer until the browser picks its release target.
-      if (autoHideEnabled && !activePointers.size) {
-        header.style.transform = getComputedStyle(header).transform;
+    document.addEventListener("pointerdown", (event) => {
+      const target = event.target;
+      if (
+        !(target instanceof Node) ||
+        !autoHideEnabled ||
+        !header.contains(target)
+      )
+        return;
+      // Freeze the rendered position until the browser picks the release target.
+      if (!activePointers.size) {
+        if (compactViewport.matches) {
+          page.style.setProperty(
+            "--sf-mobile-header-offset",
+            `${frame.getBoundingClientRect().top}px`,
+          );
+        } else {
+          header.style.transform = getComputedStyle(header).transform;
+        }
       }
       activePointers.add(event.pointerId);
       updateScrollState(true, true);
     });
     const releasePointer = (event: PointerEvent) => {
-      activePointers.delete(event.pointerId);
-      updateScrollState(true);
+      if (activePointers.delete(event.pointerId)) updateScrollState(true);
     };
-    document.addEventListener("pointerup", releasePointer);
+    document.addEventListener("pointerup", (event) => {
+      if (
+        event.pointerType === "touch" &&
+        activePointers.has(event.pointerId)
+      ) {
+        // Touch browsers hit-test again for the compatibility click after pointerup.
+        // Release once its target is known, or next frame if the gesture sends no click.
+        const finishTap = () => {
+          cancelAnimationFrame(fallback);
+          document.removeEventListener("click", finishTap, true);
+          releasePointer(event);
+        };
+        const fallback = requestAnimationFrame(finishTap);
+        document.addEventListener("click", finishTap, true);
+      } else {
+        releasePointer(event);
+      }
+    });
     document.addEventListener("pointercancel", releasePointer);
     window.addEventListener("blur", () => {
       activePointers.clear();
@@ -388,394 +559,52 @@ const currentPath = Astro.url.pathname.endsWith("/")
     // Apply measured spacing after resize delivery; it can change the frame's size.
     const headerResize = new ResizeObserver(() => scheduleUpdate(true));
     headerResize.observe(frame, { box: "border-box" });
-    if (docsButton) headerResize.observe(docsButton, { box: "border-box" });
-    window.addEventListener("scroll", () => scheduleUpdate(), {
-      passive: true,
-    });
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (autoHideEnabled) scheduleUpdate();
+      },
+      {
+        passive: true,
+      },
+    );
     window.addEventListener("resize", () => scheduleUpdate(true));
     window.addEventListener("pageshow", () => updateHeader(true));
     autoHideViewport.addEventListener("change", () => updateHeader(true));
+    readerViewport.addEventListener("change", () => {
+      if (sidebar && !readerViewport.matches && mobileDrawerOpen) {
+        // Firefox may omit the closing toggle when Starlight removes the
+        // popover attribute. End the mobile focus trap as the sidebar becomes permanent.
+        if (sidebar.matches(":popover-open")) sidebar.hidePopover();
+        frame.inert = false;
+        for (const element of document.querySelectorAll<HTMLElement>(
+          ".main-frame, .sl-skip-link",
+        ))
+          element.inert = false;
+        breadcrumb?.setAttribute("aria-expanded", "false");
+        const focused = document.activeElement;
+        if (!sidebar.contains(focused) || !focused?.checkVisibility()) {
+          const guide = currentGuide?.checkVisibility()
+            ? currentGuide
+            : currentGuide?.closest(".wiki-current-branch")
+                ?.previousElementSibling;
+          if (guide instanceof HTMLElement)
+            focusGuideInPane(sidebar, guide, 16);
+        }
+        mobileDrawerOpen = false;
+      } else if (
+        readerViewport.matches &&
+        sidebar?.contains(document.activeElement) &&
+        !sidebar.matches(":popover-open")
+      ) {
+        breadcrumb?.focus({ preventScroll: true });
+      }
+      updateHeader(true);
+    });
     updateHeader();
   }
 </script>
 
 <style>
-  .header-content {
-    --sf-header-safe-top: env(safe-area-inset-top, 0px);
-
-    padding: calc(0.25rem + var(--sf-header-safe-top))
-      max(16px, env(safe-area-inset-right)) 0.25rem
-      max(16px, env(safe-area-inset-left));
-    background: var(--sf-canvas);
-    pointer-events: auto;
-  }
-
-  .site-header :global(.projects-trigger) {
-    padding-block: 0;
-  }
-
-  .site-header {
-    --sf-navigation-layout: compact;
-    --sf-navigation-gutter: 16px;
-
-    box-sizing: border-box;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    max-inline-size: 77.5rem;
-    min-block-size: 4rem;
-    margin-inline: auto;
-    padding: 8px;
-    border-radius: 999px;
-    background: var(--sf-surface);
-    color: var(--sf-text);
-    pointer-events: auto;
-  }
-
-  .site-header :global(.site-title) {
-    box-sizing: border-box;
-    flex: none;
-    justify-content: center;
-    min-inline-size: 44px;
-    min-block-size: 44px;
-    padding: 4px;
-    border-radius: 999px;
-  }
-
-  .site-header :global(.site-title img) {
-    inline-size: 32px;
-    block-size: 32px;
-  }
-
-  .site-header :global(.site-title:focus-visible) {
-    outline: 2px solid var(--sf-focus);
-    outline-offset: 3px;
-  }
-
-  .site-header :global(.disclosure-trigger) {
-    gap: 8px;
-    min-inline-size: 44px;
-    min-block-size: 44px;
-    padding: 0.5rem;
-  }
-
-  .home-link,
-  .page-links,
-  .header-socials {
-    display: none;
-    align-items: center;
-  }
-
-  .page-links {
-    gap: inherit;
-  }
-
-  .home-link,
-  .page-links a {
-    padding-inline: 1rem;
-    font-weight: 600;
-  }
-
-  .home-link:hover,
-  .page-links a:hover,
-  .home-link[aria-current="page"],
-  .page-links a[aria-current="page"] {
-    text-decoration: none;
-  }
-
-  @media (hover: hover) {
-    .home-link:hover,
-    .page-links a:hover {
-      color: var(--sf-nav-link-hover);
-    }
-  }
-
-  .header-search {
-    margin-inline-start: auto;
-  }
-
-  .site-header[data-search-open] .header-search {
-    flex: 1;
-    min-inline-size: 0;
-  }
-
-  .header-socials {
-    gap: 1rem;
-  }
-
-  .header-socials::before {
-    content: "";
-    inline-size: 1px;
-    block-size: 1.5rem;
-    background: var(--sf-boundary);
-  }
-
-  .site-menu {
-    min-inline-size: 0;
-  }
-
-  .site-menu--leading {
-    display: none;
-  }
-
-  .site-menu :global(svg) {
-    inline-size: 20px;
-    block-size: 20px;
-  }
-
-  @media (width < 50rem) {
-    .header-content[data-docs] {
-      padding-block-end: calc(var(--sf-docs-control-height, 44px) + 24px);
-    }
-  }
-
-  @media screen and (min-width: 72rem) and (height > 32rem) {
-    /* The backdrop occupies the header's reserved space and scrolls with the page. */
-    :global(:root[data-scroll-header] .page)::before {
-      content: "";
-      flex: none;
-      height: var(--sl-nav-height);
-      background: var(--sf-surface);
-    }
-
-    :global(:root[data-scroll-header] .page > .main-frame) {
-      padding-top: 0;
-    }
-
-    :global(:root[data-scroll-header]) .header-content {
-      background: transparent;
-      pointer-events: none;
-    }
-
-    :global(
-        :root[data-scroll-header]
-          .header[data-scrolled]:not([data-header-attached])
-      )
-      .site-header {
-      box-shadow: var(--sl-shadow-sm);
-    }
-
-    :global(.header[data-header-hidden]:not([data-header-attached]))
-      .site-header {
-      transform: translateY(calc(-1 * (var(--sl-nav-height) + 16px)));
-    }
-
-    :global(.header[data-header-attached]) .site-header {
-      transform: translateY(calc(-1 * var(--sf-header-scroll, 0px)));
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      :global(:root[data-scroll-header]) .site-header {
-        transition: transform 150ms ease-out;
-      }
-    }
-
-    :global(.header[data-header-instant]) .site-header,
-    :global(:root[data-scroll-header]) .site-header:focus-within {
-      transition: none;
-    }
-
-    :global(:root[data-scroll-header]) .site-header:focus-within {
-      transform: none;
-    }
-
-    :global(:root[data-scroll-header] .page > .sidebar .sidebar-pane) {
-      inset-block-start: var(--sf-wiki-sidebar-top);
-      scroll-padding-block-start: calc(var(--sl-nav-height) + 8px);
-    }
-
-    :global(:root[data-scroll-header][data-has-sidebar] .right-sidebar) {
-      top: var(--sf-wiki-sidebar-top);
-      height: calc(100dvh - var(--sf-wiki-sidebar-top));
-      padding-top: 0;
-      scroll-padding-block-start: calc(var(--sl-nav-height) + 8px);
-    }
-  }
-
-  @container site-navigation (min-width: 24rem) {
-    .site-header {
-      padding-inline: 12px;
-    }
-  }
-
-  @container site-navigation (width < 22.5rem) {
-    .site-header {
-      --sf-navigation-layout: narrow;
-    }
-
-    .site-header :global(.site-title),
-    .site-header > :global(.navigation-disclosure),
-    .site-menu--trailing {
-      display: none;
-    }
-
-    .site-menu--leading {
-      display: block;
-    }
-  }
-
-  @container site-navigation (min-width: 64rem) {
-    .header-content {
-      padding-inline: max(24px, env(safe-area-inset-left))
-        max(24px, env(safe-area-inset-right));
-    }
-
-    .site-header {
-      --sf-navigation-layout: desktop;
-      --sf-navigation-gutter: 24px;
-
-      gap: 1rem;
-      padding-inline: 2rem;
-    }
-
-    .site-header :global(.site-title img) {
-      inline-size: 2.5rem;
-      block-size: 2.5rem;
-    }
-
-    .home-link,
-    .page-links,
-    .header-socials {
-      display: flex;
-    }
-
-    .home-link,
-    .page-links a {
-      min-block-size: 3rem;
-      font-size: 1.25rem;
-    }
-
-    .header-search :global(.sf-icon-control),
-    .header-socials :global(.social-link) {
-      min-inline-size: 3rem;
-      min-block-size: 3rem;
-    }
-
-    .header-search :global(.sf-icon-control svg),
-    .header-socials :global(svg) {
-      inline-size: 1.5rem;
-      block-size: 1.5rem;
-    }
-
-    .header-search :global(#starlight__search input) {
-      font-size: 1.25rem;
-    }
-
-    .site-menu {
-      display: none;
-    }
-  }
-
-  @container site-navigation (min-width: 80rem) {
-    .header-content {
-      background: var(--sf-surface);
-    }
-  }
-
-  .site-header[data-search-open] > :global(.navigation-disclosure),
-  .site-header[data-search-open] .home-link,
-  .site-header[data-search-open] .page-links,
-  .site-header[data-search-open] .site-menu--trailing {
-    display: none;
-  }
-
-  :global(:root) {
-    --sl-nav-height: calc(4.5rem + env(safe-area-inset-top));
-  }
-
-  :global(.page > .header) {
-    container: site-navigation / inline-size;
-    height: auto;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    pointer-events: none;
-  }
-
-  @media (width < 50rem) {
-    :global(:root[data-has-sidebar]) {
-      --sl-nav-height: calc(8.5rem + env(safe-area-inset-top));
-    }
-  }
-
-  @media (scripting: none) {
-    :global(.page > .header) {
-      position: static;
-    }
-
-    :global(.main-frame) {
-      padding-top: var(--sl-mobile-toc-height);
-    }
-
-    .header-content[data-docs] {
-      padding-block-end: 0;
-    }
-  }
-
-  @media (max-height: 32rem) {
-    :global(.page > .header) {
-      position: static;
-    }
-
-    :global(.page > .main-frame) {
-      padding-top: 0;
-    }
-
-    :global(:root[data-has-sidebar]) {
-      scroll-padding-top: 1.5rem;
-    }
-
-    :global(mobile-starlight-toc nav) {
-      position: static;
-    }
-
-    :global(mobile-starlight-toc .dropdown) {
-      max-height: none;
-    }
-
-    :global(.page > .sidebar .sidebar-pane) {
-      inset-block: 0;
-      scroll-padding-block: 50px 8px;
-    }
-
-    :global(.right-sidebar) {
-      position: sticky;
-      top: 0;
-      height: auto;
-      max-height: 100svh;
-      padding-top: 0;
-    }
-
-    @media (min-width: 50rem) {
-      :global(.page:has(.header-content[data-docs])) {
-        display: grid;
-        grid-template-columns: var(--sl-sidebar-width) minmax(0, 1fr);
-        grid-template-rows: auto 1fr;
-      }
-
-      :global(.page > .header) {
-        grid-column: 1 / -1;
-      }
-
-      :global(.page > .sidebar) {
-        grid-column: 1;
-        grid-row: 2;
-        min-width: 0;
-      }
-
-      :global(.page > .sidebar .sidebar-pane) {
-        position: sticky;
-        top: 0;
-        max-height: 100svh;
-        width: 100%;
-      }
-
-      :global(.page:has(.header-content[data-docs]) > .main-frame) {
-        grid-column: 2;
-        grid-row: 2;
-        padding-inline-start: 0;
-      }
-    }
-  }
+  @import "./header.css";
 </style>

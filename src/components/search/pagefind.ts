@@ -1,3 +1,5 @@
+import type { PagefindResult } from "/pagefind/pagefind.js";
+
 interface PagefindSearch {
   triggerSearch: (term: string) => void;
 }
@@ -14,27 +16,38 @@ declare global {
   }
 }
 
+export async function loadPagefind(bundlePath: string) {
+  // Starlight writes these assets with the index; reuse its installed provider.
+  const pagefind = (await import(
+    /* @vite-ignore */ `${bundlePath}ranked/pagefind.js`
+  )) as typeof import("/pagefind/pagefind.js");
+  await pagefind.init();
+  // init starts the worker; filters waits for its metadata and WASM to be ready.
+  await pagefind.filters();
+  return pagefind;
+}
+
+export function resultUrl(url: string, container: HTMLElement) {
+  return container.hasAttribute("data-strip-trailing-slash")
+    ? url.replace(/(.)\/(#.*)?$/, "$1$2")
+    : url;
+}
+
+// Prefer an editor's summary to a fragment of a command or configuration file.
+export function resultSummary(page: PagefindResult) {
+  const text = page.meta.description ?? page.plain_excerpt;
+  return text.replaceAll("`", "").replace(/\s+/g, " ").trim();
+}
+
 export async function createPagefindSearch(
   container: HTMLElement,
   options: SearchOptions,
   clearIcon: HTMLTemplateElement,
 ) {
-  // Starlight writes these assets with the index; reuse its installed provider.
   const bundlePath = container.dataset.bundlePath ?? "/pagefind/";
-  const pagefind = (await import(
-    /* @vite-ignore */ `${bundlePath}pagefind.js`
-  )) as {
-    init: () => Promise<void>;
-    filters: () => Promise<unknown>;
-  };
-  await pagefind.init();
-  // init starts the worker; filters waits for its metadata and WASM to be ready.
-  await pagefind.filters();
+  await loadPagefind(bundlePath);
   await import(/* @vite-ignore */ `${bundlePath}pagefind-ui.js`);
 
-  const stripTrailingSlash = container.hasAttribute(
-    "data-strip-trailing-slash",
-  );
   // Both Astro search components serialize these values from Starlight's configuration.
   const config = JSON.parse(container.dataset.config ?? "{}") as Record<
     string,
@@ -48,19 +61,29 @@ export async function createPagefindSearch(
     ...options,
     element: container,
     baseUrl: import.meta.env.BASE_URL,
-    bundlePath,
+    bundlePath: `${bundlePath}ranked/`,
     showImages: false,
     translations,
-    processResult: (result: {
-      url: string;
-      sub_results: { url: string }[];
-    }) => {
-      if (stripTrailingSlash) {
-        result.url = result.url.replace(/(.)\/(#.*)?$/, "$1$2");
-        for (const subResult of result.sub_results) {
-          subResult.url = subResult.url.replace(/(.)\/(#.*)?$/, "$1$2");
-        }
+    processResult: (result: PagefindResult) => {
+      const page = {
+        ...result,
+        url: resultUrl(result.url, container),
+        meta: { ...result.meta },
+        sub_results: result.sub_results.map((section) => ({
+          ...section,
+          url: resultUrl(section.url, container),
+        })),
+      };
+      if (result.meta.description) {
+        // Pagefind UI renders this field as HTML. Keep summaries plain text.
+        const summary = document.createElement("span");
+        summary.textContent = resultSummary(result);
+        page.excerpt = summary.innerHTML;
       }
+      // Pagefind UI would otherwise repeat these fields as tags below each row.
+      delete page.meta.description;
+      delete page.meta.project;
+      return page;
     },
   });
 

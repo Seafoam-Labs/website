@@ -6,10 +6,10 @@ import NavigationDisclosure from "./NavigationDisclosure.astro";
 import { projectPages, sitePages } from "../../data/navigation";
 
 interface Props {
-  includeProjects?: boolean;
+  includeProjectDisclosure?: boolean;
 }
 
-const { includeProjects = false } = Astro.props;
+const { includeProjectDisclosure = false } = Astro.props;
 
 const socialLinks = config.social || [];
 const { siteTitleHref } = Astro.locals.starlightRoute;
@@ -29,7 +29,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
       <span class="sr-only">Close menu</span>
     </span>
   </Fragment>
-  <ul class="site-links">
+  <ul class="sf-menu-list">
     <li>
       <MenuLink
         href={siteTitleHref}
@@ -37,14 +37,14 @@ const currentPath = Astro.url.pathname.endsWith("/")
         current={siteTitleHref === currentPath}
       />
     </li>
-    {includeProjects && (
-      <li>
-        <details class="site-projects">
+    {includeProjectDisclosure && (
+      <li data-menu-project>
+        <details>
           <summary class="site-projects-trigger">
             Projects
             <Icon name="down-caret" size="1.25rem" />
           </summary>
-          <ul class="site-links site-project-links">
+          <ul class="sf-menu-list site-project-links">
             {projectPages.map(({ href, label }) => (
               <li>
                 <MenuLink {href} {label} current={href === currentPath} />
@@ -63,7 +63,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
   {socialLinks.length > 0 && (
     <>
       <hr class="site-menu-divider" />
-      <ul class="site-links">
+      <ul class="sf-menu-list">
         {socialLinks.map(({ href, label, icon }) => (
           <li>
             <MenuLink {href} {label} {icon} rel="me" />
@@ -89,14 +89,6 @@ const currentPath = Astro.url.pathname.endsWith("/")
 
   :global(details[open]) .close-menu {
     display: flex;
-  }
-
-  .site-links {
-    display: grid;
-    gap: 0.75rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
   .site-menu-divider {
@@ -129,7 +121,7 @@ const currentPath = Astro.url.pathname.endsWith("/")
     flex: none;
   }
 
-  .site-projects[open] > summary :global(svg) {
+  details[open] > .site-projects-trigger :global(svg) {
     transform: rotate(180deg);
   }
 

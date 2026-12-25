@@ -1,0 +1,29 @@
+---
+import { projectPages } from "../../data/navigation";
+
+const { id, entry } = Astro.locals.starlightRoute;
+const { title, description, hero, pagefind } = entry.data;
+// Hero pages render their own heading instead of Starlight's PageTitle.
+const heading = hero?.title?.replace(/<[^>]+>/g, "") ?? title;
+const project = projectPages.find((page) => page.href === `/${id}/`);
+---
+
+{pagefind !== false && (
+  <Fragment>
+    <span
+      hidden
+      data-pagefind-filter="searchName[data-heading]"
+      data-heading={heading}
+      data-pagefind-meta={description && "description[data-summary]"}
+      data-summary={description}
+    />
+    {project && project.label !== heading && (
+      <span
+        hidden
+        data-pagefind-filter="searchName[data-project]"
+        data-pagefind-meta="project[data-project]"
+        data-project={project.label}
+      />
+    )}
+  </Fragment>
+)}
