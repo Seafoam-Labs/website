@@ -73,7 +73,7 @@
     "packages": [
       "discord",
       "element-desktop",
-      "fluxer-canary",
+      "fluxer",
       "fractal",
       "mumble",
       "neochat",
