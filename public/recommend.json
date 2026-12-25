@@ -116,22 +116,15 @@
   {
     "name": "Games, libraries & launchers",
     "packages": [
-      "0ad",
-      "aisleriot",
-      "cachyos-gaming-applications",
-      "cachyos-gaming-meta",
-      "extremetuxracer",
-      "hedgewars",
+      "devario-gaming-meta",
+      "faugus-launcher",
       "heroic-games-launcher-bin",
-      "kapman",
-      "kmahjongg",
-      "knights",
       "lutris",
-      "mari0",
+      "moonshine",
+      "nightjar-desktop",
+      "protonplus",
       "protonup-qt",
       "steam",
-      "supertux",
-      "supertuxkart",
       "teeworlds",
       "xonotic"
     ]
