@@ -22,6 +22,11 @@
       var(--sf-link) 10%,
       var(--sf-canvas)
     );
+    --sf-reader-nav-pressed: color-mix(
+      in srgb,
+      var(--sf-link) 18%,
+      var(--sf-canvas)
+    );
     --sf-reader-rule: color-mix(
       in srgb,
       var(--sf-boundary) 26%,
@@ -83,6 +88,10 @@
       color: var(--sf-link);
       font-weight: 600;
     }
+    :is(a, summary):active {
+      background-color: var(--sf-reader-nav-pressed);
+      color: var(--sf-text);
+    }
     :is(a, summary):focus-visible,
     noscript:focus-within + a {
       outline: 2px solid var(--sf-focus);
@@ -106,6 +115,10 @@
     @media (forced-colors: active) {
       --sf-focus: Highlight;
 
+      :is(a, summary):active {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
       a[aria-current="page"] {
         text-decoration: underline;
       }
@@ -361,6 +374,8 @@
     }
   }
   .reader-breadcrumbs {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: 1.125rem;
@@ -405,9 +420,46 @@
     outline: 2px solid var(--sf-focus);
     outline-offset: -3px;
   }
-  @media (hover: hover) {
-    .reader-breadcrumbs:hover .reader-path-current {
-      text-decoration: underline;
+  @media (forced-colors: none) {
+    /* Inset only the fill so the entire breadcrumb row remains tappable. */
+    .reader-breadcrumbs::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 4px 8px;
+      border-radius: 8px;
+      background-color: var(--sf-reader-nav-pressed);
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (hover: hover) {
+      .reader-breadcrumbs:hover::before {
+        opacity: 0.5;
+      }
+    }
+    .reader-breadcrumbs:active::before {
+      opacity: 1;
+    }
+    .reader-breadcrumbs:active {
+      color: var(--sf-text);
+    }
+    .reader-breadcrumbs:active > svg {
+      color: var(--sf-link);
+    }
+    /* A quick tap can release before :active paints. Confirm it as the drawer opens. */
+    @media (prefers-reduced-motion: no-preference) {
+      .page:has(#starlight__sidebar:popover-open) .reader-breadcrumbs::before {
+        animation: sf-breadcrumb-press 180ms linear both;
+      }
+      @keyframes sf-breadcrumb-press {
+        0%,
+        55% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
     }
   }
   .sidebar-pane :is(.wiki-current-branch, .docs-guide-sections) {
@@ -564,8 +616,9 @@
     .reader-breadcrumbs {
       border-block-end: 1px solid CanvasText;
     }
-    .reader-breadcrumbs:focus-visible {
-      outline-color: Highlight;
+    .reader-breadcrumbs:is(:focus-visible, :active) {
+      outline: 2px solid Highlight;
+      outline-offset: -3px;
     }
   }
 }

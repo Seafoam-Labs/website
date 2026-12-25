@@ -1,3 +1,25 @@
+/* Let custom press feedback show through without a rectangular browser flash.
+   Keep native feedback on unstyled controls and in forced colors. */
+@media (forced-colors: none) {
+  :where(
+    .sf-action,
+    .sf-icon-control,
+    .sf-link,
+    .sf-nav-link,
+    .site-header .site-title,
+    .sl-link-button,
+    .menu-link,
+    .site-projects-trigger,
+    .reader-breadcrumbs,
+    .sidebar-pane .top-level :is(a, summary),
+    .drawer-dismiss-area,
+    .docs-menu-dismiss,
+    site-preferences :is(summary, label)
+  ) {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
 /* Shared treatments stay opt-in; Starlight's existing actions use the same rules. */
 .sf-action,
 .sf-icon-control,
@@ -134,8 +156,8 @@
   padding-inline: 0;
 }
 
-.sf-link:hover,
-.sl-link-button.minimal:hover {
+.sf-link:is(:hover, :active),
+.sl-link-button.minimal:is(:hover, :active) {
   color: var(--sf-link-hover);
   text-decoration-thickness: 2px;
 }
@@ -153,7 +175,7 @@
   overflow-wrap: anywhere;
 }
 
-.sf-nav-link:hover,
+.sf-nav-link:is(:hover, :active),
 .sf-nav-link[aria-current="page"] {
   text-decoration: underline;
 }

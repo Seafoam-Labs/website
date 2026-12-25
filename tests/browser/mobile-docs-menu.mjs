@@ -85,7 +85,7 @@ async function openDrawer(t, viewport) {
 }
 
 if (browserType === chromium) {
-  test("the open drawer fits the visual viewport during pinch zoom", async (t) => {
+  async function touchPage(t) {
     const browser = await chromium.launch();
     t.after(() => browser.close());
     const page = await browser.newPage({
@@ -95,6 +95,140 @@ if (browserType === chromium) {
       reducedMotion: "reduce",
     });
     await page.goto(pearl.href);
+    return page;
+  }
+
+  test("custom tap feedback preserves edge taps and keyboard focus", async (t) => {
+    const page = await touchPage(t);
+    const trigger = page.getByRole("button", {
+      name: "Open menu",
+      exact: true,
+    });
+    const highlight = "-webkit-tap-highlight-color";
+    const transparent = "rgba(0, 0, 0, 0)";
+    const brand = page.locator(".site-header .site-title");
+    await expect(brand).toHaveCSS(highlight, transparent);
+    await expect(brand.locator("span")).toHaveCSS(highlight, transparent);
+    await expect(trigger).toHaveCSS(highlight, transparent);
+    const breadcrumb = page.locator(".reader-breadcrumbs");
+    await expect(breadcrumb).toHaveCSS(highlight, transparent);
+
+    // Only the paint is inset. Pressing must not resize the button or hide focus.
+    const original = await bounds(breadcrumb);
+    await breadcrumb.focus();
+    await page.keyboard.down("Space");
+    await expect(breadcrumb.locator(".reader-path-current")).toHaveCSS(
+      "text-decoration-line",
+      "none",
+    );
+    await expect(breadcrumb).toHaveCSS("outline-style", "solid");
+    assert.deepEqual(await bounds(breadcrumb), original);
+    const fill = await breadcrumb.evaluate((el) => {
+      const style = getComputedStyle(el, "::before");
+      return [
+        style.inset,
+        style.borderRadius,
+        style.opacity,
+        style.pointerEvents,
+      ];
+    });
+    assert.deepEqual(fill, ["4px 8px", "8px", "1", "none"]);
+    await page.keyboard.up("Space");
+    const guideClose = page.locator(".sidebar-close");
+    await expect(guideClose).toHaveCSS(highlight, transparent);
+    assert.equal(
+      await breadcrumb.evaluate(
+        (el) => getComputedStyle(el, "::before").animationName,
+      ),
+      "none",
+    );
+    await guideClose.tap();
+
+    // Tap inside the target but outside the glyph.
+    await trigger.tap({ position: { x: 2, y: 22 } });
+    const drawer = page.getByRole("dialog", { name: "Site menu" });
+    await expect(drawer).toBeVisible();
+    const close = drawer.getByRole("button", { name: "Close menu" });
+    await expect(close).toHaveCSS(highlight, transparent);
+    await expect(
+      drawer.getByRole("link", { name: "Devario", exact: true }),
+    ).toHaveCSS(highlight, transparent);
+
+    await page.keyboard.press("Tab");
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS("outline-style", "solid");
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect(brand).not.toHaveCSS(highlight, transparent);
+    await expect(close).not.toHaveCSS(highlight, transparent);
+    await expect(close).toHaveCSS("outline-style", "solid");
+  });
+
+  test("a quick tap beyond the breadcrumb fill opens the guide and fades the fill", async (t) => {
+    const page = await touchPage(t);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const breadcrumb = page.locator(".reader-breadcrumbs");
+    const { width } = await bounds(breadcrumb);
+    await breadcrumb.tap({ position: { x: width - 2, y: 22 } });
+    await expect(
+      page.locator("#starlight__sidebar:popover-open"),
+    ).toBeVisible();
+
+    const fade = await breadcrumb.evaluate((el) => {
+      const style = getComputedStyle(el, "::before");
+      const animation = el
+        .getAnimations({ subtree: true })
+        .find((item) => item.animationName === style.animationName);
+      if (!animation) return null;
+      const frames = animation.effect.getKeyframes();
+      return {
+        duration: animation.effect.getTiming().duration,
+        from: frames[0].opacity,
+        to: frames.at(-1).opacity,
+      };
+    });
+    assert.deepEqual(fade, { duration: 180, from: "1", to: "0" });
+    await expect
+      .poll(() =>
+        breadcrumb.evaluate((el) => getComputedStyle(el, "::before").opacity),
+      )
+      .toBe("0");
+  });
+
+  test("guide rows show a temporary rounded fill distinct from the current page", async (t) => {
+    const page = await touchPage(t);
+    await page.locator(".reader-breadcrumbs").tap();
+    const guide = page.locator("#starlight__sidebar");
+    const current = guide.locator('a[aria-current="page"]');
+    await expect(current).toBeVisible();
+    const background = (el) => getComputedStyle(el).backgroundColor;
+    const selected = await current.evaluate(background);
+
+    for (const row of [
+      guide.locator(".docs-guide-sections a").first(),
+      guide.locator('a[href="/pearl/installation/"]'),
+      guide.locator("summary").filter({ hasText: "Pearl" }),
+      current,
+    ]) {
+      await row.hover();
+      const before = await bounds(row);
+      const resting = await row.evaluate(background);
+      await page.mouse.down();
+      const pressed = await row.evaluate(background);
+      assert.notEqual(pressed, resting);
+      assert.notEqual(pressed, selected);
+      await expect(row).not.toHaveCSS("border-radius", "0px");
+      await expect(row).toHaveCSS("text-decoration-line", "none");
+      assert.deepEqual(await bounds(row), before);
+
+      // Release off the row so the next check stays in the same guide.
+      await page.mouse.move(1, 1);
+      await page.mouse.up();
+      await expect(row).toHaveCSS("background-color", resting);
+    }
+  });
+
+  test("the open drawer fits the visual viewport during pinch zoom", async (t) => {
+    const page = await touchPage(t);
     await page.getByRole("button", { name: "Open menu", exact: true }).tap();
     const dialog = page.getByRole("dialog", { name: "Site menu" });
     const close = dialog.getByRole("button", { name: "Close menu" });
