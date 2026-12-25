@@ -2,116 +2,58 @@
   {
     "name": "2D/3D editing",
     "packages": [
-      "birdfont",
-      "blender",
-      "darktable",
-      "digikam",
+      "anicraft",
+      "blender-bin",
+      "cadcraft",
+      "figcraft",
       "fontforge",
-      "freecad",
       "gimp",
       "inkscape",
-      "kicad",
-      "kolourpaint",
       "krita",
-      "librecad",
-      "luminancehdr",
-      "mypaint",
-      "opentoonz",
-      "pencil2d",
-      "sweethome3d",
-      "synfigstudio"
+      "lightcraft",
+      "materialcraft",
+      "photocraft",
+      "texturecraft",
+      "vectorcraft"
     ]
   },
   {
     "name": "Audio/Video editing",
-    "packages": [
-      "ardour",
-      "audacity",
-      "kdenlive",
-      "kwave",
-      "lmms",
-      "mixxx",
-      "musescore",
-      "obs-studio",
-      "pitivi",
-      "rosegarden",
-      "shotcut",
-      "soundconverter",
-      "transmageddon"
-    ]
+    "packages": ["effectcraft", "filmcraft", "kdenlive", "soundcraft"]
   },
   {
     "name": "Browsers",
     "packages": [
-      "brave-bin",
-      "falkon",
       "firefox",
       "floorp-bin",
       "helium-browser-bin",
-      "mullvad-browser-bin",
-      "qutebrowser",
-      "torbrowser-launcher",
-      "vivaldi",
       "waterfox-bin",
       "zen-browser-bin"
     ]
   },
   {
     "name": "Chatting clients",
-    "packages": [
-      "discord",
-      "element-desktop",
-      "fluxer-canary",
-      "fractal",
-      "mumble",
-      "neochat",
-      "signal-desktop",
-      "telegram-desktop",
-      "vesktop"
-    ]
+    "packages": ["discord", "fluxer-canary", "signal-desktop", "vesktop"]
   },
   {
     "name": "Software development",
     "packages": [
-      "ansible",
       "cockpit",
-      "code",
+      "craft-anything",
       "crun",
       "docker",
       "docker-compose",
       "emacs",
-      "gnome-builder",
-      "intellij-idea-community-edition",
-      "jenkins",
-      "kdevelop",
-      "netbeans",
       "podman-compose",
       "podman-docker",
-      "prometheus",
-      "puppet",
-      "pycharm-community-edition",
-      "qtcreator",
       "terraform",
       "vim",
-      "zed",
-      "openfpgaloader",
-      "verilator",
-      "yosys"
+      "zed"
     ]
   },
   {
     "name": "File transfer & downloaders",
-    "packages": [
-      "deluge-gtk",
-      "filezilla",
-      "freedownloadmanager",
-      "jdownloader2",
-      "localsend",
-      "nextcloud-client",
-      "qbittorrent",
-      "rqbit-desktop",
-      "warpinator"
-    ]
+    "packages": ["qbittorrent"]
   },
   {
     "name": "Games, libraries & launchers",
@@ -125,7 +67,6 @@
       "protonplus",
       "protonup-qt",
       "steam",
-      "teeworlds",
       "xonotic"
     ]
   },
@@ -133,95 +74,43 @@
     "name": "Hardware monitoring & tools",
     "packages": [
       "amdgpu_top",
-      "cachyos-benchmarker",
+      "helicoprion",
       "coolercontrol",
-      "cpu-x",
-      "kdiskmark",
       "lact",
       "nvtop",
-      "occt",
       "openlinkhub",
-      "openrgb",
-      "rog-control-center"
+      "openrgb"
     ]
   },
   {
     "name": "Mail clients",
-    "packages": [
-      "claws-mail",
-      "evolution",
-      "geary",
-      "kmail",
-      "mailspring",
-      "proton-mail-bin",
-      "thunderbird"
-    ]
+    "packages": ["proton-mail-bin", "tutanota-desktop-bin"]
   },
   {
     "name": "Media players & streamers",
-    "packages": [
-      "audacious",
-      "baka-mplayer",
-      "dragon",
-      "elisa",
-      "freetube",
-      "hypnotix",
-      "lollypop",
-      "mediaelch",
-      "pear-desktop",
-      "shortwave",
-      "smplayer",
-      "strawberry",
-      "vlc"
-    ]
+    "packages": ["pear-desktop-bin"]
   },
   {
     "name": "Office work",
     "packages": [
-      "abiword",
-      "calligra",
-      "gnucash",
-      "gnumeric",
-      "homebank",
-      "joplin",
-      "kmymoney",
-      "libreoffice-fresh",
+      "deckcraft",
+      "designcraft",
+      "gridcraft",
       "obsidian",
-      "onlyoffice-bin",
-      "skrooge",
-      "wps-office",
-      "zettlr"
+      "pdfcraft",
+      "wordcraft"
     ]
-  },
-  {
-    "name": "Password managers",
-    "packages": ["bitwarden", "keepass", "proton-pass"]
   },
   {
     "name": "Utilities",
-    "packages": [
-      "brasero",
-      "converseen",
-      "easytag",
-      "handbrake",
-      "kdeconnect",
-      "kid3",
-      "mullvad-vpn",
-      "putty",
-      "proton-vpn-gtk-app",
-      "remmina",
-      "scrcpy",
-      "tailscale",
-      "variety",
-      "xfburn"
-    ]
+    "packages": ["mullvad-vpn", "proton-vpn-gtk-app", "tailscale"]
   },
   {
     "name": "Virtualization",
-    "packages": ["gnome-boxes", "virt-manager", "virtualbox"]
+    "packages": ["virt-manager"]
   },
   {
     "name": "Seafoam Labs recommends",
-    "packages": ["caligula", "fluxer-canary", "ghostty", "kitty"]
+    "packages": ["fluxer", "ghostty", "kitty"]
   }
 ]
