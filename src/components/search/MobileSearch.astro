@@ -1,0 +1,343 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+
+interface Props {
+  searchPage: string;
+  clearLabel: string;
+}
+
+const { searchPage, clearLabel } = Astro.props;
+const label = Astro.locals.t("search.label");
+const placeholder = Astro.locals.starlightRoute.lang.startsWith("en")
+  ? "Search Seafoam Labs"
+  : label;
+---
+
+<dialog id="mobile-search" aria-label={label}>
+  <form action={searchPage} method="get" role="search" aria-label={label}>
+    <div class="field">
+      <Icon name="magnifier" size="1.25rem" />
+      <input
+        type="search"
+        name="q"
+        autofocus
+        aria-label={placeholder}
+        {placeholder}
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="search"
+      />
+      <button type="button" class="clear" aria-label={clearLabel}>
+        <Icon name="close" size="1.25rem" />
+      </button>
+    </div>
+    <button type="button" class="cancel">
+      {Astro.locals.t("search.cancelLabel")}
+    </button>
+  </form>
+  <div class="search-output">
+    <div class="results">
+      <p role="status" aria-atomic="true">
+        {import.meta.env.DEV && Astro.locals.t("search.devWarning")}
+      </p>
+      <ul role="list"></ul>
+    </div>
+    <a class="view-all" href={searchPage} hidden>
+      <span></span>
+      <Icon name="right-arrow" size="1.25rem" />
+    </a>
+  </div>
+  <template>
+    <li>
+      <a>
+        <div>
+          <strong></strong>
+          <small></small>
+        </div>
+        <Icon name="right-caret" size="1.125rem" />
+      </a>
+    </li>
+  </template>
+</dialog>
+
+<style>
+  :global(:root:has(#mobile-search[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    container: mobile-search / size;
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border: 0;
+    background: var(--sf-canvas);
+    color: var(--sf-text);
+    font:
+      400 1rem/1.5 var(--sl-font),
+      var(--sl-font-system);
+    overscroll-behavior: contain;
+    --rule: color-mix(in srgb, var(--sf-boundary) 26%, transparent);
+  }
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  dialog::backdrop {
+    background: var(--sf-canvas);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* Fade the canvas first so the article and search text don't overlap. */
+    dialog[open],
+    dialog[open]::backdrop {
+      opacity: 0;
+      transition: opacity 70ms ease-out 35ms;
+    }
+    dialog[open]:not([inert]),
+    dialog[open]:not([inert])::backdrop {
+      opacity: 1;
+      transition: opacity 80ms ease-out;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+    form,
+    .results,
+    .view-all {
+      opacity: 0;
+      transition: opacity 55ms ease-out;
+    }
+    dialog[open]:not([inert]) :is(.results, .view-all) {
+      opacity: 1;
+    }
+    dialog[open]:not([inert]) form {
+      opacity: 1;
+      transition: opacity 100ms ease-out 40ms;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+    /* Bridge the frame between touch release and click without delaying dismissal. */
+    @media (hover: none) {
+      .cancel:not(:active, [data-pressed]) {
+        transition: background-color 55ms ease-out 35ms;
+      }
+    }
+    dialog[data-matches] .search-output {
+      animation: search-results-in 100ms ease-out;
+    }
+    @keyframes search-results-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+  }
+  form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    padding: 12px 8px 12px 16px;
+    border-block-end: 1px solid var(--rule);
+  }
+  .field {
+    container: search-field / inline-size;
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+  }
+  .field > :global(svg) {
+    position: absolute;
+    inset-inline-start: 0.9375rem;
+    pointer-events: none;
+    color: var(--sf-text-muted);
+  }
+  input {
+    appearance: none;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding-block: 6px;
+    padding-inline: 2.75rem max(48px, 3rem);
+    border: 1px solid var(--sf-boundary);
+    border-radius: 999px;
+    color: var(--sf-text);
+    background: var(--sf-canvas);
+    font: inherit;
+    font-size: max(16px, 1rem);
+  }
+  input::placeholder {
+    color: var(--sf-text-muted);
+  }
+  input:placeholder-shown {
+    padding-inline-end: 12px;
+  }
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+  input:placeholder-shown + .clear {
+    display: none;
+  }
+  button,
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    color: var(--sf-link);
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  input:focus,
+  :is(button, a):focus-visible {
+    outline: 2px solid var(--sf-focus);
+    outline-offset: -2px;
+  }
+  .clear {
+    position: absolute;
+    inset-inline-end: 3px;
+    min-width: 44px;
+    color: var(--sf-text);
+  }
+  .cancel {
+    padding-inline: 9px;
+  }
+  /* Follow the last match and only shrink the list when the keyboard needs space. */
+  .search-output {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .results {
+    min-height: 48px;
+    padding-inline: 8px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+  }
+  p:not(:empty, .sr-only) {
+    margin: 1rem 12px;
+    color: var(--sf-text-muted);
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  li a {
+    position: relative;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 9px 14px 12px;
+    border-radius: 0.8125rem;
+  }
+  li + li a::before {
+    content: "";
+    position: absolute;
+    inset: 0 12px auto;
+    border-block-start: 1px solid var(--rule);
+  }
+  li :global(svg) {
+    flex: none;
+    color: var(--sf-text-muted);
+  }
+  strong {
+    display: block;
+    font-size: 1.0625rem;
+    line-height: 1.41;
+    font-weight: 600;
+  }
+  small {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-top: 3px;
+    color: var(--sf-text-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.43;
+  }
+  .view-all:not([hidden]) {
+    flex: none;
+    gap: 9px;
+    margin: 14px 16px;
+    padding: 8px 12px;
+    min-height: 48px;
+    line-height: 1.2;
+    text-align: center;
+    background: var(--sf-surface);
+  }
+  .view-all[hidden] {
+    display: none;
+  }
+  /* Leave the query readable with enlarged text and a narrow visual viewport. */
+  @container search-field (inline-size < 11em) {
+    .field > :global(svg) {
+      display: none;
+    }
+    input {
+      padding-inline: 12px 48px;
+    }
+  }
+  @container mobile-search (inline-size < 22.5em) {
+    .view-all > :global(svg) {
+      display: none;
+    }
+    form {
+      padding-inline: 8px;
+      gap: 4px;
+    }
+    .cancel {
+      padding-inline: 4px;
+    }
+    .view-all:not([hidden]) {
+      margin-inline: 8px;
+      padding-inline: 8px;
+    }
+  }
+  @container mobile-search (block-size < 16em) {
+    form {
+      padding-block: 6px;
+    }
+    .view-all:not([hidden]) {
+      margin-block: 6px;
+    }
+  }
+  @media (forced-colors: none) {
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+    @media (hover: hover) {
+      :is(button, a):hover {
+        background: color-mix(in srgb, var(--sf-link) 10%, var(--sf-canvas));
+      }
+    }
+    :is(button, a):active,
+    .cancel[data-pressed] {
+      background: color-mix(in srgb, var(--sf-link) 18%, var(--sf-canvas));
+    }
+    .view-all:not([hidden]):active {
+      background: var(--sf-action-pressed);
+      color: var(--sf-on-action);
+    }
+  }
+</style>

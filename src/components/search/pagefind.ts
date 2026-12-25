@@ -1,3 +1,5 @@
+import type { PagefindResult } from "/pagefind/pagefind.js";
+
 interface PagefindSearch {
   triggerSearch: (term: string) => void;
 }
@@ -14,27 +16,32 @@ declare global {
   }
 }
 
+export async function loadPagefind(bundlePath: string) {
+  // Starlight writes these assets with the index; reuse its installed provider.
+  const pagefind = (await import(
+    /* @vite-ignore */ `${bundlePath}pagefind.js`
+  )) as typeof import("/pagefind/pagefind.js");
+  await pagefind.init();
+  // init starts the worker; filters waits for its metadata and WASM to be ready.
+  await pagefind.filters();
+  return pagefind;
+}
+
+export function resultUrl(url: string, container: HTMLElement) {
+  return container.hasAttribute("data-strip-trailing-slash")
+    ? url.replace(/(.)\/(#.*)?$/, "$1$2")
+    : url;
+}
+
 export async function createPagefindSearch(
   container: HTMLElement,
   options: SearchOptions,
   clearIcon: HTMLTemplateElement,
 ) {
-  // Starlight writes these assets with the index; reuse its installed provider.
   const bundlePath = container.dataset.bundlePath ?? "/pagefind/";
-  const pagefind = (await import(
-    /* @vite-ignore */ `${bundlePath}pagefind.js`
-  )) as {
-    init: () => Promise<void>;
-    filters: () => Promise<unknown>;
-  };
-  await pagefind.init();
-  // init starts the worker; filters waits for its metadata and WASM to be ready.
-  await pagefind.filters();
+  await loadPagefind(bundlePath);
   await import(/* @vite-ignore */ `${bundlePath}pagefind-ui.js`);
 
-  const stripTrailingSlash = container.hasAttribute(
-    "data-strip-trailing-slash",
-  );
   // Both Astro search components serialize these values from Starlight's configuration.
   const config = JSON.parse(container.dataset.config ?? "{}") as Record<
     string,
@@ -51,16 +58,16 @@ export async function createPagefindSearch(
     bundlePath,
     showImages: false,
     translations,
-    processResult: (result: {
-      url: string;
-      sub_results: { url: string }[];
-    }) => {
-      if (stripTrailingSlash) {
-        result.url = result.url.replace(/(.)\/(#.*)?$/, "$1$2");
-        for (const subResult of result.sub_results) {
-          subResult.url = subResult.url.replace(/(.)\/(#.*)?$/, "$1$2");
-        }
-      }
+    processResult: (result: PagefindResult) => {
+      const page = {
+        ...result,
+        url: resultUrl(result.url, container),
+        sub_results: result.sub_results.map((section) => ({
+          ...section,
+          url: resultUrl(section.url, container),
+        })),
+      };
+      return page;
     },
   });
 

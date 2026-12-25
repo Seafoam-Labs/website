@@ -326,46 +326,6 @@
     display: block;
     flex: none;
   }
-  .header-content[data-docs] #starlight__search {
-    margin-inline-start: 0.75rem;
-  }
-  /* Below this measure the wordmark and both actions leave too little room for a query. */
-  @container site-navigation (inline-size < 32.5rem) {
-    .header-content[data-docs] .site-header[data-search-open] {
-      display: grid;
-      grid-template:
-        "brand submit menu" minmax(max(56px, 3.5rem), auto)
-        "field field field" auto / minmax(0, 1fr) auto auto;
-      row-gap: 0;
-      padding-block-end: 0.5rem;
-
-      .site-title {
-        grid-area: brand;
-        justify-self: start;
-        max-inline-size: 100%;
-      }
-      .site-menu--trailing {
-        grid-area: menu;
-      }
-      .header-search,
-      site-search,
-      .search-interface:not([hidden]) {
-        display: contents;
-      }
-      #starlight__search {
-        grid-area: field;
-        margin-inline-start: 0;
-      }
-      [data-search-submit],
-      site-search[data-closing] > [data-search-open] {
-        grid-area: submit;
-      }
-      site-search[data-closing] > [data-search-open] {
-        position: static;
-        transform: none;
-      }
-    }
-  }
   :root[data-has-sidebar] .main-frame {
     background: var(--sf-reader-paper);
   }
@@ -374,19 +334,21 @@
     padding-block-start: 0;
     padding-inline-start: 0;
   }
-  /* Keep the article's scrollbar space while either enhanced drawer uses the viewport edge. */
+  /* Keep the article's scrollbar space while a drawer or search uses the viewport edge. */
   @media (scripting: enabled), (height <= 32rem) {
     :root[data-has-sidebar]:not(
         :has(
           #starlight__sidebar:is(:popover-open, [data-sliding-out]),
-          #docs-site-menu[open]
+          #docs-site-menu[open],
+          #mobile-search[open]
         )
       ) {
       scrollbar-gutter: stable;
     }
     .page:has(
         #starlight__sidebar:is(:popover-open, [data-sliding-out]),
-        #docs-site-menu[open]
+        #docs-site-menu[open],
+        #mobile-search[open]
       )
       > :is(.header, .main-frame) {
       overflow: hidden;

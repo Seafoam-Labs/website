@@ -2,6 +2,7 @@
 import { Icon } from "@astrojs/starlight/components";
 import config from "virtual:starlight/user-config";
 import project from "virtual:starlight/project-context";
+import MobileSearch from "../search/MobileSearch.astro";
 import "../../styles/search.css";
 
 const label = Astro.locals.t("search.label");
@@ -116,10 +117,15 @@ const isSearchPage =
       </a>
     </div>
     <p class="sr-only" role="status" aria-atomic="true"></p>
+    <MobileSearch
+      searchPage={searchPage}
+      clearLabel={translations.clear_search}
+    />
   </site-search>
 )}
 
 <script>
+  import { setupMobileSearch } from "../search/mobile-search";
   import { createPagefindSearch } from "../search/pagefind";
 
   class SiteSearch extends HTMLElement {
@@ -138,11 +144,11 @@ const isSearchPage =
       const initialInput =
         this.querySelector<HTMLInputElement>("#site-search-input");
       const provider = this.querySelector<HTMLElement>("#site-search-provider");
-      const breadcrumb = this.closest(".header")?.querySelector<HTMLElement>(
-        ".reader-breadcrumbs",
-      );
+      const dialog = this.querySelector<HTMLDialogElement>("#mobile-search");
       const feedback = this.querySelector<HTMLElement>(".search-feedback");
-      const status = this.querySelector<HTMLElement>("[role='status']");
+      const status = this.querySelector<HTMLElement>(
+        ":scope > [role='status']",
+      );
       const allResultsLink =
         this.querySelector<HTMLAnchorElement>("[data-search-all]");
       if (
@@ -153,6 +159,7 @@ const isSearchPage =
         !container ||
         !initialInput ||
         !provider ||
+        !dialog ||
         !feedback ||
         !status ||
         !allResultsLink
@@ -161,7 +168,8 @@ const isSearchPage =
 
       let ready = import.meta.env.DEV;
       let loading = false;
-      let dismissOnClick = false;
+      const mobile = window.matchMedia("(width < 62rem)");
+      const mobileSearch = setupMobileSearch(dialog, provider, openButton);
       const placeholder = initialInput.placeholder;
       const desktopDocs = this.hasAttribute("data-docs")
         ? window.matchMedia("(width >= 62rem)")
@@ -225,12 +233,7 @@ const isSearchPage =
         const width = viewport?.width ?? innerWidth;
         const height = viewport?.height ?? innerHeight;
         const bounds = container.getBoundingClientRect();
-        const top =
-          Math.max(
-            bounds.bottom,
-            breadcrumb?.getBoundingClientRect().bottom ?? 0,
-            viewportTop,
-          ) + 8;
+        const top = Math.max(bounds.bottom, viewportTop) + 8;
         const panelWidth = Math.min(640, width - 32);
         const left = Math.max(
           viewportLeft + 16,
@@ -261,6 +264,10 @@ const isSearchPage =
       };
 
       const close = (restoreFocus = false) => {
+        if (dialog.open) {
+          mobileSearch?.close();
+          return;
+        }
         if (!this.hasAttribute("data-open")) return;
         if (restoreFocus && desktopDocs?.matches)
           container.querySelector("input")?.focus({ preventScroll: true });
@@ -385,6 +392,13 @@ const isSearchPage =
       };
 
       const open = (focus = true) => {
+        if (mobile.matches && mobileSearch) {
+          // Release the guide or site menu before the dialog takes focus.
+          this.dispatchEvent(new Event("site-search-open", { bubbles: true }));
+          openButton.setAttribute("aria-expanded", "true");
+          mobileSearch.open();
+          return;
+        }
         this.removeAttribute("data-closing");
         this.setAttribute("data-open", "");
         openButton.hidden = true;
@@ -410,6 +424,24 @@ const isSearchPage =
         void initialize();
       };
 
+      dialog.addEventListener("close", () => {
+        if (dialog.open) return;
+        openButton.setAttribute("aria-expanded", "false");
+        this.dispatchEvent(new Event("site-search-close", { bubbles: true }));
+        if (mobile.matches) openButton.focus({ preventScroll: true });
+      });
+      const syncMobileSearch = () => {
+        if (dialog.open) dialog.close();
+        else if (mobile.matches && this.hasAttribute("data-open")) close(true);
+        openButton.setAttribute(
+          "aria-controls",
+          mobile.matches ? dialog.id : searchInterface.id,
+        );
+        if (mobile.matches) openButton.setAttribute("aria-haspopup", "dialog");
+        else openButton.removeAttribute("aria-haspopup");
+      };
+      mobile.addEventListener("change", syncMobileSearch);
+      syncMobileSearch();
       openButton.addEventListener("click", () => open());
       submitButton.addEventListener("click", (event) => {
         event.preventDefault();
@@ -431,6 +463,14 @@ const isSearchPage =
         "keydown",
         (event) => {
           if (event.isComposing) return;
+          if (dialog.open) {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              close(true);
+            }
+            return;
+          }
           if (
             event.key === "Enter" &&
             event.target instanceof HTMLInputElement
@@ -447,38 +487,29 @@ const isSearchPage =
         true,
       );
       document.addEventListener("keydown", (event) => {
-        dismissOnClick = false;
         if (
           (event.ctrlKey || event.metaKey) &&
           event.key.toLowerCase() === "k"
         ) {
           event.preventDefault();
-          if (this.hasAttribute("data-open") && !desktopDocs?.matches)
+          if (
+            dialog.open ||
+            (this.hasAttribute("data-open") && !desktopDocs?.matches)
+          )
             close(true);
           else open();
         }
       });
       document.addEventListener("pointerdown", (event) => {
-        dismissOnClick = false;
         if (
-          !this.hasAttribute("data-open") ||
-          !(event.target instanceof Node) ||
-          this.contains(event.target)
+          this.hasAttribute("data-open") &&
+          event.target instanceof Node &&
+          !this.contains(event.target)
         )
-          return;
-        // Collapsing a second row on press would move the breadcrumb or article link before release.
-        dismissOnClick =
-          container.getBoundingClientRect().top >=
-          submitButton.getBoundingClientRect().bottom;
-        if (!dismissOnClick) close();
+          close();
       });
-      const finishOutsidePress = () => {
-        if (dismissOnClick) close();
-        dismissOnClick = false;
-      };
-      document.addEventListener("click", finishOutsidePress);
-      document.addEventListener("pointercancel", finishOutsidePress);
       this.addEventListener("focusout", (event) => {
+        if (dialog.contains(event.target as Node)) return;
         if (
           !event.relatedTarget &&
           event.target instanceof HTMLElement &&
@@ -494,7 +525,6 @@ const isSearchPage =
             openButton.focus({ preventScroll: true });
         }
         if (
-          !dismissOnClick &&
           event.relatedTarget instanceof Node &&
           !this.contains(event.relatedTarget)
         )
@@ -515,7 +545,6 @@ const isSearchPage =
       window.visualViewport?.addEventListener("scroll", positionResults);
       const resize = new ResizeObserver(positionResults);
       resize.observe(container);
-      if (breadcrumb) resize.observe(breadcrumb);
       openButton.hidden = false;
       if (desktopDocs) {
         const modifier = this.querySelector(".search-shortcut kbd");
@@ -569,6 +598,20 @@ const isSearchPage =
   }
   #site-search-form input {
     display: block;
+  }
+  @media (width < 62rem) {
+    /* A touch browser can keep :hover on the magnifier until the next tap. */
+    @media (hover: none) {
+      site-search > [data-search-open]:hover:not(:active, [data-pressed]) {
+        background: transparent;
+        color: var(--sf-text);
+      }
+    }
+    site-search > [data-search-open][data-pressed] {
+      background: var(--sf-action-pressed);
+      color: var(--sf-on-action);
+      transition: none;
+    }
   }
   @media (width >= 62rem) {
     site-search[data-docs] {
