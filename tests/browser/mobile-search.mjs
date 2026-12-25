@@ -55,6 +55,7 @@ test("mobile search shows tappable pages above the keyboard and opens a result f
     assert.ok((await match.boundingBox()).height >= 44);
   }
   const install = matches.filter({ hasText: "Install Devario" });
+  await expect(install).toContainText("USB");
   const bounds = await install.boundingBox();
   await install.tap({ position: { x: bounds.width - 4, y: 6 } });
   await expect(page).toHaveURL(new URL("/devario/installation/", baseURL).href);
@@ -83,6 +84,30 @@ test("exact titles and project names lead the preview without duplicating pages"
     "Installation",
     "Installation",
   ]);
+});
+
+test("Pearl previews use descriptions and View all keeps the overview first", async (t) => {
+  const { page, open, input, matches, all } = await load(t);
+  await open.tap();
+  await page.setViewportSize({ width: 412, height: 436 });
+  await input.fill("pearl");
+  await expect(matches).toHaveCount(3);
+  await expect(matches.first()).toHaveAttribute("href", "/pearl/overview/");
+  const summaries = matches.locator("small");
+  await expect(summaries.first()).toContainText("GTK desktop shell");
+  await expect(summaries.nth(1)).toContainText("pearlctl");
+  await expect(summaries.nth(2)).toContainText("Pearl Settings");
+  for (const summary of await summaries.all()) {
+    await expect(summary).not.toContainText(/OUTPUT_ID|protocol|\[--/);
+  }
+  await expect(all).toBeInViewport({ ratio: 1 });
+  await all.tap();
+  const results = page.locator("#page-search .pagefind-ui__result");
+  await expect(results).toHaveCount(10);
+  await expect(
+    results.first().locator(".pagefind-ui__result-link").first(),
+  ).toHaveAttribute("href", "/pearl/overview/");
+  await expect(results.locator(".pagefind-ui__result-tags")).toHaveCount(0);
 });
 
 test("View all follows the final match when the software keyboard opens and closes", async (t) => {

@@ -33,6 +33,12 @@ export function resultUrl(url: string, container: HTMLElement) {
     : url;
 }
 
+// Prefer an editor's summary to a fragment of a command or configuration file.
+export function resultSummary(page: PagefindResult) {
+  const text = page.meta.description ?? page.plain_excerpt;
+  return text.replaceAll("`", "").replace(/\s+/g, " ").trim();
+}
+
 export async function createPagefindSearch(
   container: HTMLElement,
   options: SearchOptions,
@@ -68,6 +74,14 @@ export async function createPagefindSearch(
           url: resultUrl(section.url, container),
         })),
       };
+      if (result.meta.description) {
+        // Pagefind UI renders this field as HTML. Keep summaries plain text.
+        const summary = document.createElement("span");
+        summary.textContent = resultSummary(result);
+        page.excerpt = summary.innerHTML;
+      }
+      // Pagefind UI would otherwise repeat these fields as tags below each row.
+      delete page.meta.description;
       delete page.meta.project;
       return page;
     },

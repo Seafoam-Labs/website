@@ -1,4 +1,4 @@
-import { loadPagefind, resultUrl } from "./pagefind";
+import { loadPagefind, resultSummary, resultUrl } from "./pagefind";
 
 export function setupMobileSearch(
   dialog: HTMLDialogElement,
@@ -78,7 +78,7 @@ export function setupMobileSearch(
         if (!link || !title || !preview) continue;
         link.href = resultUrl(page.url, provider);
         title.textContent = page.meta.title ?? page.url;
-        preview.textContent = page.plain_excerpt;
+        preview.textContent = resultSummary(page);
         next.append(item);
       }
       const count = matches.length;

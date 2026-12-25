@@ -352,10 +352,13 @@ Ties and other results retain Pagefind's order. The index stores the names
 in a private filter so ranking needs no additional page downloads.
 
 The dialog follows the visible viewport above the software keyboard. Up to
-three matching pages appear as full-width links as the reader types. The
-first matches fade in together over 100ms. While the query changes, existing
-rows stay visible until the new set is ready. Clearing the field resets the
-fade. Reduced motion skips all three animations.
+three matching pages appear as full-width links as the reader types. Preview
+text uses the page description, clamped to two lines on mobile. Keep it short
+and specific enough to distinguish pages with the same title. Pages without
+a description use Pagefind's excerpt. The full results page retains matched
+sections. The first matches fade in together over 100ms. While the query
+changes, existing rows stay visible until the new set is ready. Clearing the
+field resets the fade. Reduced motion skips all three animations.
 
 **View all** appears when more than three pages match. It stays directly
 below the list when the keyboard closes. If space is tight,
