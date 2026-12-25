@@ -47,6 +47,7 @@ test("mobile search shows tappable pages above the keyboard and opens a result f
   await page.setViewportSize({ width: 412, height: 438 });
   await input.fill("devario");
   await expect(matches).toHaveCount(3);
+  await expect(matches.first()).toHaveAttribute("href", "/devario/overview/");
   await expect(all).toBeInViewport({ ratio: 1 });
   await expect(all).toHaveAttribute("href", /\/search\/\?q=devario$/);
   for (const match of await matches.all()) {
@@ -57,6 +58,31 @@ test("mobile search shows tappable pages above the keyboard and opens a result f
   const bounds = await install.boundingBox();
   await install.tap({ position: { x: bounds.width - 4, y: 6 } });
   await expect(page).toHaveURL(new URL("/devario/installation/", baseURL).href);
+});
+
+test("exact titles and project names lead the preview without duplicating pages", async (t) => {
+  const { open, dialog, input, matches, all } = await load(t);
+  await open.tap();
+  for (const [query, path] of [
+    ["PeArL", "/pearl/overview/"],
+    ["settings", "/pearl/docs/settings/"],
+    ["Shelly   ALPM", "/shelly-alpm/overview/"],
+    ["Install Devario", "/devario/installation/"],
+  ]) {
+    await input.fill(query);
+    await expect(dialog.getByRole("status")).toContainText(`for ${query}`);
+    await expect(matches.first()).toHaveAttribute("href", path);
+    await expect(matches).toHaveCount(3);
+    const links = await matches.evaluateAll((rows) => rows.map((a) => a.href));
+    assert.equal(new Set(links).size, 3);
+    await expect(all).toBeVisible();
+  }
+  await input.fill("installation");
+  await expect(matches.locator("strong")).toHaveText([
+    "Installation",
+    "Installation",
+    "Installation",
+  ]);
 });
 
 test("View all follows the final match when the software keyboard opens and closes", async (t) => {
@@ -303,6 +329,9 @@ test("desktop Docs keeps the inline search and its existing results popover", as
   const preview = page.locator("#starlight__search .pagefind-ui__drawer");
   await expect(preview).toBeVisible();
   await expect(preview.locator(".pagefind-ui__result-link")).toHaveCount(3);
+  await expect(
+    preview.locator(".pagefind-ui__result-link").first(),
+  ).toHaveAttribute("href", "/devario/overview/");
   await page.keyboard.press("Escape");
   await expect(preview).toBeHidden();
   await expect(search).toBeFocused();

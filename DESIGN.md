@@ -345,6 +345,12 @@ The magnifier and Cancel respond as soon as a finger lands. Cancel keeps its
 rounded fill through the closing fade. Returning focus to the magnifier
 preserves the keyboard outline without replaying the tap highlight.
 
+The mobile preview, desktop preview and results page prioritize whole page
+titles and project names before pagination. Matching ignores case and extra
+spaces. A project name opens its overview, even when the title differs.
+Ties and other results retain Pagefind's order. The index stores the names
+in a private filter so ranking needs no additional page downloads.
+
 The dialog follows the visible viewport above the software keyboard. Up to
 three matching pages appear as full-width links as the reader types. The
 first matches fade in together over 100ms. While the query changes, existing

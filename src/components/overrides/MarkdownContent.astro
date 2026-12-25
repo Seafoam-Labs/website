@@ -1,6 +1,7 @@
 ---
 import Default from "@astrojs/starlight/components/MarkdownContent.astro";
 import { ELEMENT_NODE, parse, walkSync } from "ultrahtml";
+import SearchMetadata from "../search/SearchMetadata.astro";
 
 let article: string | undefined;
 if (Astro.locals.starlightRoute.hasSidebar) {
@@ -23,6 +24,7 @@ if (Astro.locals.starlightRoute.hasSidebar) {
 }
 ---
 
+<SearchMetadata />
 <Default>
   {article === undefined ? <slot /> : <Fragment set:html={article} />}
 </Default>

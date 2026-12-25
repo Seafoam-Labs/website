@@ -19,7 +19,7 @@ declare global {
 export async function loadPagefind(bundlePath: string) {
   // Starlight writes these assets with the index; reuse its installed provider.
   const pagefind = (await import(
-    /* @vite-ignore */ `${bundlePath}pagefind.js`
+    /* @vite-ignore */ `${bundlePath}ranked/pagefind.js`
   )) as typeof import("/pagefind/pagefind.js");
   await pagefind.init();
   // init starts the worker; filters waits for its metadata and WASM to be ready.
@@ -55,18 +55,20 @@ export async function createPagefindSearch(
     ...options,
     element: container,
     baseUrl: import.meta.env.BASE_URL,
-    bundlePath,
+    bundlePath: `${bundlePath}ranked/`,
     showImages: false,
     translations,
     processResult: (result: PagefindResult) => {
       const page = {
         ...result,
         url: resultUrl(result.url, container),
+        meta: { ...result.meta },
         sub_results: result.sub_results.map((section) => ({
           ...section,
           url: resultUrl(section.url, container),
         })),
       };
+      delete page.meta.project;
       return page;
     },
   });
