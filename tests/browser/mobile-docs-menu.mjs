@@ -227,6 +227,45 @@ if (browserType === chromium) {
     }
   });
 
+  test("guide groups move with the caret and skip closing links on Tab", async (t) => {
+    const page = await touchPage(t);
+    await page.locator(".reader-breadcrumbs").tap();
+    const guide = page.locator("#starlight__sidebar");
+    const summary = guide.locator("summary").filter({ hasText: /^Devario$/ });
+    const group = summary.locator("..");
+    const caret = summary.locator(".caret");
+    const duration = () =>
+      group.evaluate((el) => {
+        const style = getComputedStyle(el, "::details-content");
+        return style.transitionDuration.split(",")[0];
+      });
+
+    // Reduced motion applies to the list and its arrow.
+    assert.equal(await duration(), "0s");
+    await expect(caret).toHaveCSS("transition-duration", "0s");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    assert.equal(await duration(), "0.2s");
+    await expect(caret).toHaveCSS("transition-duration", "0.2s");
+    // Leave room below the heading so collapsing the list won't clamp scrollTop.
+    await guide.evaluate((el) => (el.scrollTop = 0));
+    const expanded = await bounds(group);
+    const heading = await bounds(summary);
+    assert.ok(expanded.height > heading.height);
+
+    await summary.press("Enter");
+    await page.keyboard.press("Tab");
+    await expect(guide.locator("summary:focus")).toHaveText("Starfish");
+    await expect
+      .poll(async () => (await bounds(group)).height)
+      .toBe(heading.height);
+
+    await summary.tap();
+    await expect
+      .poll(async () => (await bounds(group)).height)
+      .toBe(expanded.height);
+    assert.deepEqual(await bounds(summary), heading);
+  });
+
   test("the open drawer fits the visual viewport during pinch zoom", async (t) => {
     const page = await touchPage(t);
     await page.getByRole("button", { name: "Open menu", exact: true }).tap();

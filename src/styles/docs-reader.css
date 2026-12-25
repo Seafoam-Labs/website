@@ -108,7 +108,7 @@
         font-size: 1rem;
         line-height: 1.375rem;
       }
-      details[open] > ul {
+      details > ul {
         margin-block-start: 0.25rem;
       }
     }
@@ -121,6 +121,32 @@
       }
       a[aria-current="page"] {
         text-decoration: underline;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      @supports selector(details::details-content) and
+        (interpolate-size: allow-keywords) and
+        (transition-behavior: allow-discrete) and (interactivity: inert) {
+        --sf-guide-motion: 200ms ease-in-out;
+
+        .caret {
+          transition: transform var(--sf-guide-motion);
+        }
+        details::details-content {
+          interpolate-size: allow-keywords;
+          block-size: 0;
+          overflow: clip;
+          transition:
+            block-size var(--sf-guide-motion),
+            content-visibility var(--sf-guide-motion) allow-discrete;
+        }
+        details[open]::details-content {
+          block-size: auto;
+        }
+        /* Closing links remain painted briefly but must leave the tab order immediately. */
+        details:not([open]) > ul {
+          interactivity: inert;
+        }
       }
     }
     @media (prefers-reduced-motion: reduce) {
