@@ -255,6 +255,6 @@
   },
   {
     "name": "Seafoam Labs recommends",
-    "packages": ["caligula", "fluxer", "fluxer-canary", "ghostty", "kitty"]
+    "packages": ["caligula", "fluxer", "ghostty", "kitty"]
   }
 ]
