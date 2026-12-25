@@ -54,6 +54,8 @@ test("mobile search shows tappable pages above the keyboard and opens a result f
     await expect(match).toBeInViewport({ ratio: 1 });
     assert.ok((await match.boundingBox()).height >= 44);
   }
+  await input.fill("Install Devario");
+  await expect(dialog.getByRole("status")).toContainText("for Install Devario");
   const install = matches.filter({ hasText: "Install Devario" });
   await expect(install).toContainText("USB");
   const bounds = await install.boundingBox();
