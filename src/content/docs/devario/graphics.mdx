@@ -1,6 +1,6 @@
 ---
 title: NVIDIA and laptop GPUs
-description: Run a game or application on your dedicated GPU in Devario, including NVIDIA offload, hybrid laptops, and Steam launch options.
+description: Select a dedicated GPU for games and apps on Devario, set Steam launch options, or troubleshoot a black screen when you resume from suspend on NVIDIA.
 sidebar:
   label: NVIDIA and laptop GPUs
 ---
@@ -12,6 +12,9 @@ and run demanding games on dedicated graphics (**dGPU**).
 The choice applies to the application, not the whole desktop. It does not
 switch a laptop's hardware MUX or change which GPU is wired to a monitor.
 Using the dGPU can increase power consumption and heat.
+
+If the screen stays black when your PC wakes up, go to
+[Black screen after suspend on NVIDIA](#black-screen-after-suspend-on-nvidia).
 
 ## Check your GPUs
 
@@ -132,6 +135,94 @@ devario-gpu-run nvidia -- glxinfo -B
 Check its OpenGL renderer string. This tests `glxinfo`, not a Vulkan/Proton
 game. Use the game's own renderer information to check the game itself.
 
+## Black screen after suspend on NVIDIA
+
+Does your PC wake normally after a short sleep, but show a black screen
+when you resume from suspend after a longer break?
+
+**Save your work before testing.**
+Use [Shelly's Update page](/shelly-alpm/docs/packages/#updating-packages)
+to update Devario, then reboot. Aqueous 1.4.2 fixed one cause of black
+screens on wake. If the problem is gone, keep your current driver.
+
+### Check whether the workaround applies
+
+One RTX 4070 SUPER user reported that switching from NVIDIA 620 to
+595.112.13 restored the display after 90 minutes of deep sleep. This is
+a temporary workaround, not
+a fix for hibernation, a monitor going blank while the PC is awake, or a
+desktop that starts a new session after unlock.
+
+Run these checks in a terminal:
+
+```sh
+nvidia-smi
+cat /sys/power/mem_sleep
+uname -r
+shelly list standard --names-only | grep nvidia
+```
+
+Continue only if **all three** match:
+
+- `nvidia-smi` shows **Driver Version: 620.x** and your GPU is on
+  [NVIDIA's 595.112.13 support list](https://download.nvidia.com/XFree86/Linux-x86_64/595.112.13/README/supportedchips.html).
+- The sleep mode in brackets is **`[deep]`** (S3). In `[s2idle] deep`,
+  deep sleep is available but not selected. Don't change modes for this test.
+- Shelly lists **both** `nvidia-open-dkms` and `nvidia-utils`.
+  `linux-firmware-nvidia` alone doesn't mean you're using this driver.
+
+Note the kernel version from `uname -r`. If a check fails or the list
+includes `opencl-nvidia` or `lib32-opencl-nvidia`,
+[ask for help](/devario/readiness/#ask-for-help) before switching.
+
+### Try the 595 open driver
+
+1. In **Shelly → Package**, turn off **Installed Only** and search for
+   `nvidia-595xx`. Check **`nvidia-595xx-open-dkms`** and
+   **`nvidia-595xx-utils`**. Leave `nvidia-595xx-dkms` unchecked: it's
+   the proprietary alternative, not an extra dependency.
+2. Open **N Selected** and confirm only those two packages are checked.
+   Choose **Install Selected**. Don't remove the installed driver first
+   or add optional packages for this test.
+3. If Shelly asks to remove conflicting packages, expect `nvidia-open-dkms`
+   and `nvidia-utils` to make way for the new pair. Cancel if it proposes
+   removing unrelated packages or can't switch both together.
+4. Wait for Shelly to finish, then run `dkms status`. Look for an
+   `nvidia/595...` entry marked `installed` for the kernel you noted above.
+   **Don't reboot** if the module is missing, the build failed or Shelly
+   reported a boot image error. Save the error and ask for help.
+5. Reboot and confirm `nvidia-smi` shows **595**. Save your work and leave
+   a file manager window open. Suspend for as long as it used to take to trigger
+   the problem. After unlocking, check that **the screen comes back and the
+   same window is still open**.
+
+### Switch back or report a problem
+
+To switch back, search for `nvidia` in **Shelly → Package**. Check only
+**`nvidia-open-dkms`** and **`nvidia-utils`**, then choose **Install Selected**.
+This time the two `595xx` packages are the expected removals. Check
+`dkms status` for the standard driver and the kernel you plan to boot
+before restarting. Verify the active driver with `nvidia-smi` afterwards.
+You don't need to block updates while testing 595: the packages have
+separate names.
+
+If the screen stays black, or if it comes back but your windows disappear
+and startup apps run again, [report which happened](/devario/readiness/#ask-for-help).
+Include the GPU, driver and kernel versions, selected sleep mode and time
+asleep. Review any [local diagnostic report](/devario/readiness/#collect-a-local-report)
+before sharing it.
+
+<details id="suspend-sources">
+  <summary>Sources</summary>
+
+**Sleep and display:** [Linux sleep states](https://docs.kernel.org/admin-guide/pm/sleep-states.html) · [Aqueous 1.4.2 release notes](https://github.com/Seafoam-Labs/Aqueous/releases/tag/v1.4.2)
+
+**Installation:** [Shelly package selection](/shelly-alpm/docs/packages/#installing-packages) · [Devario boot image checks](https://github.com/Seafoam-Labs/devario-os/blob/724798ce1f45c4f2122f756a06eb12f48fc0ee6d/packages/devario-boot/initramfs-update)
+
+**Devario packages:** [Standard open module](https://repo.seafoam-labs.org/package/devario-core/x86_64/nvidia-open-dkms) · [Standard utilities](https://repo.seafoam-labs.org/package/devario-core/x86_64/nvidia-utils) · [595 open module](https://repo.seafoam-labs.org/package/devario-core/x86_64/nvidia-595xx-open-dkms) · [595 utilities](https://repo.seafoam-labs.org/package/devario-core/x86_64/nvidia-595xx-utils)
+
+</details>
+
 ## If it still does not work
 
 - **The helper is missing or its options differ:** check your image and package
@@ -154,7 +245,7 @@ game. Use the game's own renderer information to check the game itself.
 
 ## Undo the change
 
-To undo this guide's change, remove the wrapper from Steam's launch options,
+To undo GPU selection for a game, remove the wrapper from Steam's launch options,
 restore your previous options and relaunch the game. For a terminal launch,
 close the application and start it normally.
 

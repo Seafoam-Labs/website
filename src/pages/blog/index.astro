@@ -19,9 +19,23 @@ const blog = (
     "docs",
     ({ data, id }) => id.startsWith("blog/") && data.draft !== true,
   )
-).toSorted((a, b) => {
-  const aTime = isDate(a.data.lastUpdated) ? a.data.lastUpdated.getTime() : 0;
-  const bTime = isDate(b.data.lastUpdated) ? b.data.lastUpdated.getTime() : 0;
+).map(({ id, data }) => ({
+  href: `/${id}`,
+  title: data.title,
+  description: data.description,
+  date: data.lastUpdated,
+}));
+
+const news = (await getCollection("shellyNews")).map(({ id, data }) => ({
+  href: `/blog/${id}`,
+  title: data.title,
+  description: data.description,
+  date: data.pubDate,
+}));
+
+const posts = [...blog, ...news].toSorted((a, b) => {
+  const aTime = isDate(a.date) ? a.date.getTime() : 0;
+  const bTime = isDate(b.date) ? b.date.getTime() : 0;
   return bTime - aTime;
 });
 ---
@@ -34,17 +48,17 @@ const blog = (
   }}
 >
   <ul class="mt-4 list-none p-0">
-    {blog.map(({ id, data }) => (
+    {posts.map(({ href, title, description, date }) => (
       <li class="mb-6 p-0 last:mb-0">
         <h3>
-          <a class="no-underline hover:underline" href={`/${id}`}>
-            {data.title}
+          <a class="no-underline hover:underline" href={href}>
+            {title}
           </a>
         </h3>
-        <p class="mt-1.5">{data.description}</p>
+        <p class="mt-1.5">{description}</p>
         <div class="mt-2.5">
           <span class="text-(length:--sl-text-sm) text-(--sl-color-gray-3)">
-            {formatDate(data.lastUpdated)}
+            {formatDate(date)}
           </span>
         </div>
       </li>

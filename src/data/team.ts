@@ -97,7 +97,7 @@ export const teamMembers: TeamMember[] = [
   {
     name: "Piotr Górski",
     role: "Maintainer",
-    bio: "Kernel developer for Devario, sched-ext contributor, package maintainer, lecturer from Poland.",
+    bio: "Kernel developer for Devario, sched_ext maintainer, package maintainer, lecturer from Poland.",
     imageSrc: sirlucjan,
     imageAlt: "Piotr Górski's profile picture.",
     contacts: [

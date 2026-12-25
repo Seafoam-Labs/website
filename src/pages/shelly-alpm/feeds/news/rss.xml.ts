@@ -52,11 +52,12 @@ export const GET: APIRoute = async (context) => {
         sanitize({ dropElements: ["script", "style"] }),
       ],
     );
-    // Posts are feed-only and have no page of their own, so item identity comes
-    // from an opaque non-permalink guid rather than a link.
+    // Item identity stays an opaque guid so subscribers that already know the
+    // feed-only items do not see duplicates now that posts also have pages.
     items.push({
       ...post.data,
       content,
+      link: `${baseUrl}/blog/${post.id}`,
       customData: `<guid isPermaLink="false">urn:seafoam-labs:shelly-news:${post.id}</guid>`,
     });
   }

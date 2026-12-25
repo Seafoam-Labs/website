@@ -2,10 +2,14 @@
   {
     "name": "2D/3D editing",
     "packages": [
+      "anicraft",
       "birdfont",
       "blender",
+      "blender-bin",
+      "cadcraft",
       "darktable",
       "digikam",
+      "figcraft",
       "fontforge",
       "freecad",
       "gimp",
@@ -14,12 +18,17 @@
       "kolourpaint",
       "krita",
       "librecad",
+      "lightcraft",
       "luminancehdr",
+      "materialcraft",
       "mypaint",
       "opentoonz",
       "pencil2d",
+      "photocraft",
       "sweethome3d",
-      "synfigstudio"
+      "synfigstudio",
+      "texturecraft",
+      "vectorcraft"
     ]
   },
   {
@@ -27,6 +36,8 @@
     "packages": [
       "ardour",
       "audacity",
+      "effectcraft",
+      "filmcraft",
       "kdenlive",
       "kwave",
       "lmms",
@@ -37,6 +48,7 @@
       "rosegarden",
       "shotcut",
       "soundconverter",
+      "soundcraft",
       "transmageddon"
     ]
   },
@@ -61,7 +73,7 @@
     "packages": [
       "discord",
       "element-desktop",
-      "fluxer-canary",
+      "fluxer",
       "fractal",
       "mumble",
       "neochat",
@@ -76,6 +88,7 @@
       "ansible",
       "cockpit",
       "code",
+      "craft-anything",
       "crun",
       "docker",
       "docker-compose",
@@ -85,6 +98,7 @@
       "jenkins",
       "kdevelop",
       "netbeans",
+      "openfpgaloader",
       "podman-compose",
       "podman-docker",
       "prometheus",
@@ -92,11 +106,10 @@
       "pycharm-community-edition",
       "qtcreator",
       "terraform",
-      "vim",
-      "zed",
-      "openfpgaloader",
       "verilator",
-      "yosys"
+      "vim",
+      "yosys",
+      "zed"
     ]
   },
   {
@@ -120,7 +133,9 @@
       "aisleriot",
       "cachyos-gaming-applications",
       "cachyos-gaming-meta",
+      "devario-gaming-meta",
       "extremetuxracer",
+      "faugus-launcher",
       "hedgewars",
       "heroic-games-launcher-bin",
       "kapman",
@@ -128,6 +143,9 @@
       "knights",
       "lutris",
       "mari0",
+      "moonshine",
+      "nightjar-desktop",
+      "protonplus",
       "protonup-qt",
       "steam",
       "supertux",
@@ -143,6 +161,7 @@
       "cachyos-benchmarker",
       "coolercontrol",
       "cpu-x",
+      "helicoprion",
       "kdiskmark",
       "lact",
       "nvtop",
@@ -161,7 +180,8 @@
       "kmail",
       "mailspring",
       "proton-mail-bin",
-      "thunderbird"
+      "thunderbird",
+      "tutanota-desktop-bin"
     ]
   },
   {
@@ -176,6 +196,7 @@
       "lollypop",
       "mediaelch",
       "pear-desktop",
+      "pear-desktop-bin",
       "shortwave",
       "smplayer",
       "strawberry",
@@ -187,15 +208,20 @@
     "packages": [
       "abiword",
       "calligra",
+      "deckcraft",
+      "designcraft",
       "gnucash",
       "gnumeric",
+      "gridcraft",
       "homebank",
       "joplin",
       "kmymoney",
       "libreoffice-fresh",
       "obsidian",
       "onlyoffice-bin",
+      "pdfcraft",
       "skrooge",
+      "wordcraft",
       "wps-office",
       "zettlr"
     ]
@@ -214,8 +240,8 @@
       "kdeconnect",
       "kid3",
       "mullvad-vpn",
-      "putty",
       "proton-vpn-gtk-app",
+      "putty",
       "remmina",
       "scrcpy",
       "tailscale",
@@ -229,6 +255,6 @@
   },
   {
     "name": "Seafoam Labs recommends",
-    "packages": ["caligula", "fluxer-canary", "ghostty", "kitty"]
+    "packages": ["caligula", "fluxer", "ghostty", "kitty"]
   }
 ]
