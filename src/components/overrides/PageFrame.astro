@@ -1,13 +1,59 @@
 ---
 import Default from "@astrojs/starlight/components/PageFrame.astro";
+import "../../styles/docs-reader.css";
+import { parse } from "ultrahtml";
+import { querySelectorAll } from "ultrahtml/selector";
 import SiteFooter from "../SiteFooter.astro";
+import CurrentGuideBranch from "../docs/reader/CurrentGuideBranch.astro";
+import { resolveDocsLocation } from "../../utils/docs-location";
 
-const { hasSidebar } = Astro.locals.starlightRoute;
+const route = Astro.locals.starlightRoute;
+const sidebar = route.hasSidebar ? await Astro.slots.render("sidebar") : "";
+const { label, matchedSidebarEntry } = resolveDocsLocation(
+  route,
+  Astro.url.pathname,
+);
+const sidebarLinkNode =
+  sidebar &&
+  matchedSidebarEntry &&
+  querySelectorAll(parse(sidebar), "a").find(
+    (node) => node.attributes.href === matchedSidebarEntry.href,
+  );
+// Starlight owns the tree, its group disclosures and persister. Insert only
+// the active article's branch at the source offsets of the matching guide.
+const start = sidebarLinkNode ? sidebarLinkNode.loc[0].start : 0;
+const end = sidebarLinkNode ? sidebarLinkNode.loc[1].end : 0;
 ---
 
 <Default>
   <slot name="header" slot="header" />
-  <slot name="sidebar" slot="sidebar" />
+  <Fragment slot="sidebar">
+    {sidebarLinkNode && matchedSidebarEntry ? (
+      <>
+        <Fragment
+          set:html={sidebar.slice(
+            0,
+            matchedSidebarEntry.isCurrent ? start : end,
+          )}
+        />
+        {matchedSidebarEntry.isCurrent ? (
+          <CurrentGuideBranch
+            title={label}
+            originalLinkHtml={sidebar.slice(start, end)}
+          />
+        ) : (
+          <ul class="wiki-current-branch">
+            <li>
+              <CurrentGuideBranch title={label} />
+            </li>
+          </ul>
+        )}
+        <Fragment set:html={sidebar.slice(end)} />
+      </>
+    ) : (
+      <Fragment set:html={sidebar} />
+    )}
+  </Fragment>
   <slot />
-  {!hasSidebar && <SiteFooter />}
+  {!route.hasSidebar && <SiteFooter />}
 </Default>

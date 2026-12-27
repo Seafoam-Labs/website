@@ -38,14 +38,6 @@ export function createHeaderScrollState(scrollY: number): HeaderScrollState {
   };
 }
 
-export function wikiSidebarTop(
-  headerHeight: number,
-  safeAreaTop: number,
-  scrollY: number,
-): number {
-  return Math.max(safeAreaTop, headerHeight - scrollY);
-}
-
 export function overlapsHeader(
   focused: Bounds,
   capsule: Bounds,

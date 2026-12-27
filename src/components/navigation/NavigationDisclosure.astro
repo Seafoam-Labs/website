@@ -21,9 +21,20 @@ const { align = "start" } = Astro.props;
   )) {
     const trigger = disclosure.querySelector("summary");
     const panel = disclosure.querySelector<HTMLElement>(".disclosure-panel");
-    if (!trigger || !panel || !("showPopover" in panel)) continue;
+    if (!trigger || !panel) continue;
+
+    if (typeof panel.showPopover !== "function") continue;
+
+    const closeAndFocusTrigger = () => {
+      trigger.focus();
+      disclosure.open = false;
+    };
 
     const header = disclosure.closest("[data-navigation-header]") ?? disclosure;
+    const hoverGroup = disclosure.closest<HTMLElement>(
+      "[data-hover-disclosure]",
+    );
+    const controls = hoverGroup ?? disclosure;
     const desktop = window.matchMedia("(min-width: 64rem)");
 
     // Add the top-layer enhancement here so native details still work without JavaScript.
@@ -42,17 +53,21 @@ const { align = "start" } = Astro.props;
       );
       const headerBounds = header.getBoundingClientRect();
       const layout = getComputedStyle(header)
-        .getPropertyValue("--sf-navigation-layout")
+        .getPropertyValue("--sf-navigation-mode")
         .trim();
       const alignToTrigger = layout ? layout === "desktop" : desktop.matches;
       const anchorBounds = alignToTrigger
-        ? trigger.getBoundingClientRect()
+        ? (hoverGroup ?? trigger).getBoundingClientRect()
         : headerBounds;
       let top = Math.max(headerBounds.bottom + 12, viewportTop + gutter);
       // A short viewport needs room for readable rows, even when the capsule wraps.
       const useViewport = viewportTop + viewportHeight - top - gutter < 240;
       const verticalGutter = useViewport ? 8 : gutter;
-      if (useViewport) top = viewportTop + verticalGutter;
+      if (useViewport) {
+        top = viewportTop + verticalGutter;
+        // The Docs Projects label remains a usable link above its dropdown.
+        if (hoverGroup) top = Math.max(top, anchorBounds.bottom);
+      }
       panel.toggleAttribute("data-viewport-panel", useViewport);
 
       panel.style.maxWidth = `${viewportWidth - gutter * 2}px`;
@@ -77,7 +92,11 @@ const { align = "start" } = Astro.props;
         Math.min(left, viewportLeft + viewportWidth - panelWidth - gutter),
       )}px`;
       panel.style.top = `${top}px`;
-      if (top < headerBounds.bottom && document.activeElement === trigger) {
+      if (
+        !hoverGroup &&
+        top < headerBounds.bottom &&
+        document.activeElement === trigger
+      ) {
         panel.querySelector("a")?.focus();
       }
     };
@@ -97,11 +116,69 @@ const { align = "start" } = Astro.props;
     disclosure.addEventListener("toggle", updateDisclosure);
     if (disclosure.open) updateDisclosure();
 
+    if (hoverGroup) {
+      let firstMoveInside = true;
+      hoverGroup.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse") firstMoveInside = true;
+      });
+      hoverGroup.addEventListener("pointermove", (event) => {
+        // A new page can appear under a stationary pointer after following Projects.
+        if (!firstMoveInside || event.pointerType !== "mouse" || event.buttons)
+          return;
+        firstMoveInside = false;
+        if (!disclosure.open) {
+          disclosure.setAttribute("data-hover-preview", "");
+          disclosure.open = true;
+        }
+      });
+      trigger.addEventListener("click", (event) => {
+        if (!disclosure.hasAttribute("data-hover-preview")) return;
+        // Pin the visible preview without toggling the native disclosure closed.
+        if (disclosure.open) event.preventDefault();
+        disclosure.removeAttribute("data-hover-preview");
+      });
+      disclosure.addEventListener("toggle", () => {
+        if (!disclosure.open) disclosure.removeAttribute("data-hover-preview");
+      });
+      const closeOnLeave = () => {
+        if (
+          disclosure.hasAttribute("data-hover-preview") &&
+          !panel.contains(document.activeElement)
+        )
+          disclosure.open = false;
+      };
+      document.addEventListener("pointermove", (event) => {
+        if (
+          !disclosure.hasAttribute("data-hover-preview") ||
+          event.pointerType !== "mouse" ||
+          !(event.target instanceof Node) ||
+          hoverGroup.contains(event.target)
+        )
+          return;
+        const anchor = hoverGroup.getBoundingClientRect();
+        const popup = panel.getBoundingClientRect();
+        // A pointer may cross the space below the label at any speed or angle.
+        if (
+          event.clientY >= anchor.bottom &&
+          event.clientY <= popup.top &&
+          event.clientX >= Math.min(anchor.left, popup.left) &&
+          event.clientX <= Math.max(anchor.right, popup.right)
+        )
+          return;
+        closeOnLeave();
+      });
+      document.documentElement.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse") closeOnLeave();
+      });
+    }
+
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && disclosure.open) {
         event.preventDefault();
-        disclosure.open = false;
-        trigger.focus();
+        const returnFocus =
+          !hoverGroup || disclosure.contains(document.activeElement);
+        if (returnFocus) closeAndFocusTrigger();
+        else disclosure.open = false;
       }
     });
 
@@ -109,7 +186,7 @@ const { align = "start" } = Astro.props;
       if (
         disclosure.open &&
         event.target instanceof Node &&
-        !disclosure.contains(event.target)
+        !controls.contains(event.target)
       ) {
         disclosure.open = false;
       }
@@ -119,7 +196,7 @@ const { align = "start" } = Astro.props;
       if (
         disclosure.open &&
         event.target instanceof Node &&
-        !disclosure.contains(event.target)
+        !controls.contains(event.target)
       ) {
         disclosure.open = false;
       }
@@ -199,12 +276,13 @@ const { align = "start" } = Astro.props;
 
   .disclosure-panel {
     --viewport-gutter: var(--sf-navigation-gutter, 16px);
+    --panel-padding: 1rem;
 
     box-sizing: border-box;
     inline-size: 22.5rem;
     max-inline-size: 100%;
     margin-block-start: 0.75rem;
-    padding: 1rem;
+    padding: var(--panel-padding);
     border: 1.5px solid var(--sf-boundary);
     border-radius: 1.5rem;
     background: var(--sf-surface);
@@ -217,13 +295,39 @@ const { align = "start" } = Astro.props;
     margin: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scroll-padding-block: 1rem;
+    scroll-padding-block: var(--panel-padding);
   }
 
   .disclosure-panel[data-viewport-panel] {
-    padding: 8px;
+    --panel-padding: 8px;
     border-radius: 24px;
-    scroll-padding-block: 8px;
+  }
+
+  @property --sf-projects-menu-offset {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global([data-hover-disclosure])
+      details[open]
+      > .disclosure-panel:popover-open {
+      translate: 0 var(--sf-projects-menu-offset);
+      transition:
+        opacity 250ms ease,
+        --sf-projects-menu-offset 250ms ease;
+
+      /* In a short window, the menu settles flush with the clickable Projects link. */
+      &[data-viewport-panel] {
+        clip-path: inset(calc(0px - var(--sf-projects-menu-offset)) 0 0);
+      }
+
+      @starting-style {
+        opacity: 0;
+        --sf-projects-menu-offset: -10px;
+      }
+    }
   }
 
   @media (min-width: 64rem) {

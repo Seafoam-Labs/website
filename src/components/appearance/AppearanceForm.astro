@@ -1,0 +1,152 @@
+---
+import { featureFlags } from "../../config/features";
+import { appearanceOptions, paletteOptions } from "../../data/appearance";
+
+interface Props {
+  drawer?: boolean;
+}
+
+const { drawer = false } = Astro.props;
+---
+
+{/* Each form owns its radio groups when both Docs layouts are present. */}
+<form class:list={{ "drawer-options": drawer }}>
+  <fieldset>
+    <legend>Scheme</legend>
+    {appearanceOptions.map(({ value, label }) => (
+      <label>
+        <input
+          type="radio"
+          name="appearance"
+          value={value}
+          checked={value === "auto"}
+        />
+        <span>{label}</span>
+      </label>
+    ))}
+  </fieldset>
+  {featureFlags.enableCustomPalettes && (
+    <fieldset>
+      <legend>Color palette</legend>
+      {paletteOptions.map(({ value, label }) => (
+        <label>
+          <input
+            type="radio"
+            name="palette"
+            value={value}
+            checked={value === "classic"}
+          />
+          <span>{label}</span>
+        </label>
+      ))}
+    </fieldset>
+  )}
+</form>
+
+<style>
+  .drawer-options {
+    --preference-surface: var(--sf-reader-paper);
+  }
+
+  .drawer-options legend {
+    padding-inline: 0.25rem;
+    color: var(--sf-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  .drawer-options label {
+    padding-inline: min(1.5rem, 6vi);
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  fieldset + fieldset {
+    margin-block-start: 15px;
+  }
+
+  legend {
+    max-inline-size: 100%;
+    margin-block-end: 0.5rem;
+    padding-inline: min(0.75rem, 3vw);
+    font-weight: 600;
+  }
+
+  label {
+    display: flex;
+    gap: min(0.75rem, 3vw);
+    align-items: center;
+    min-height: max(44px, 3.25rem);
+    padding: 0.75rem min(0.75rem, 3vw);
+    border-radius: 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  label + label {
+    margin-block-start: 0.25rem;
+  }
+
+  @media (hover: hover) {
+    label:hover {
+      --option-focus-color: var(--sf-on-action);
+      background: var(--sf-action);
+      color: var(--sf-on-action);
+    }
+
+    label:hover input:checked {
+      box-shadow: inset 0 0 0 3px var(--sf-action);
+    }
+  }
+
+  label:active {
+    --option-focus-color: var(--sf-on-action);
+    background: var(--sf-action-pressed);
+    color: var(--sf-on-action);
+  }
+
+  input {
+    appearance: none;
+    cursor: inherit;
+    color: inherit;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    outline: none;
+  }
+
+  input:checked {
+    background: currentColor;
+    box-shadow: inset 0 0 0 3px var(--preference-surface, var(--sf-surface));
+  }
+
+  label:active input:checked {
+    box-shadow: inset 0 0 0 3px var(--sf-action-pressed);
+  }
+
+  label:has(input:checked) span {
+    font-weight: 600;
+  }
+
+  label:has(input:focus-visible),
+  form[data-radio-keyboard] label:focus-within {
+    outline: 2px solid var(--option-focus-color, var(--sf-focus));
+    outline-offset: -2px;
+  }
+
+  @media (forced-colors: active) {
+    input {
+      appearance: auto;
+    }
+  }
+</style>

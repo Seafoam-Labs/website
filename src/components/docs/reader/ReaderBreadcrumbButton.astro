@@ -1,0 +1,45 @@
+---
+import { Icon } from "@astrojs/starlight/components";
+import { resolveDocsLocation } from "../../../utils/docs-location";
+
+const { breadcrumbLabels } = resolveDocsLocation(
+  Astro.locals.starlightRoute,
+  Astro.url.pathname,
+);
+---
+
+<button
+  class="reader-breadcrumbs"
+  type="button"
+  popovertarget="starlight__sidebar"
+  aria-controls="starlight__sidebar"
+  aria-label={`Browse Docs navigation, Docs / ${breadcrumbLabels.join(" / ")}`}
+  data-pagefind-ignore
+>
+  <svg
+    width="1rem"
+    height="1rem"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <path d="M1 2.5h14M1 7.5h14M8 13.5h7" />
+  </svg>
+  <span class="reader-path">
+    <span>Docs</span>
+    {breadcrumbLabels.map((label, index) => (
+      <span
+        class:list={[
+          "reader-path-step",
+          { "reader-path-current": index === breadcrumbLabels.length - 1 },
+        ]}
+      >
+        <Icon name="right-caret" size=".75rem" />
+        <span>{label}</span>
+      </span>
+    ))}
+  </span>
+</button>

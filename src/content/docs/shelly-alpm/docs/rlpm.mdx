@@ -5,6 +5,8 @@ sidebar:
 description: Compare Shelly's two native package engines, libalpm and RLPM, switch between them with one setting, and see what stays the same on your system.
 ---
 
+import ColumnOutput from "../../../../components/docs/ColumnOutput.astro";
+
 import {
   Steps,
   Tabs,
@@ -178,6 +180,8 @@ differences you can observe:
 
 RLPM runs the same transaction lifecycle you know from `libalpm`, in five stages:
 
+<ColumnOutput labelledby="how-a-transaction-runs">
+
 ```text
 ┌─────────────────────────────────────────────────────────────┐
 │ 1. Load and verify databases                                │
@@ -204,6 +208,8 @@ RLPM runs the same transaction lifecycle you know from `libalpm`, in five stages
 │    • Removals, additions, ldconfig, post hooks              │
 └─────────────────────────────────────────────────────────────┘
 ```
+
+</ColumnOutput>
 
 The plan is reviewed before anything runs: dependency resolution, provider questions and the full
 list of additions and removals are settled while you are still being prompted, and the commit step

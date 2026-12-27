@@ -1,0 +1,28 @@
+---
+import ReaderOutlineList from "./ReaderOutlineList.astro";
+
+interface Props {
+  title: string;
+  originalLinkHtml?: string;
+}
+const { title, originalLinkHtml } = Astro.props;
+const { toc } = Astro.locals.starlightRoute;
+---
+
+<noscript>
+  <span
+    class="wiki-guide-position"
+    tabindex="-1"
+    autofocus
+    role="group"
+    aria-label={`Current Docs guide, ${title}`}
+  ></span>
+</noscript>
+{originalLinkHtml ? (
+  <Fragment set:html={originalLinkHtml} />
+) : (
+  <a class="wiki-current-guide" href={Astro.url.pathname} aria-current="page">
+    {title}
+  </a>
+)}
+{toc && <ReaderOutlineList items={toc.items} label={`Sections in ${title}`} />}

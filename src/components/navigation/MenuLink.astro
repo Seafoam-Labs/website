@@ -20,7 +20,7 @@ const { href, label, description, icon, current = false, rel } = Astro.props;
   {rel}
   aria-current={current ? "page" : undefined}
 >
-  {icon && <Icon name={icon} size="1.25rem" />}
+  <slot name="leading">{icon && <Icon name={icon} size="1.25rem" />}</slot>
   <span class="menu-link-text">
     <span class="menu-link-label">{label}</span>
     {description && <span class="menu-link-description">{description}</span>}
@@ -71,6 +71,13 @@ const { href, label, description, icon, current = false, rel } = Astro.props;
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
+  }
+
+  :global(.header-content[data-docs])
+    .menu-link[aria-current="page"]
+    .menu-link-label {
+    font-weight: 700;
+    text-decoration: none;
   }
 
   @media (hover: hover) {

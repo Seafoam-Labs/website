@@ -1,0 +1,26 @@
+diff --git a/dist/components/PageFrame.astro b/dist/components/PageFrame.astro
+index d08ebcf1148cfad98eb4d530f5bb25aa47f3d18e..c24e983e8b1b77d750b54855f36583776289587f 100644
+--- a/dist/components/PageFrame.astro
++++ b/dist/components/PageFrame.astro
+@@ -18,7 +18,7 @@ const { hasSidebar } = Astro.locals.starlightRoute;
+ 				constructor() {
+ 					super();
+ 
+-					const desktopMediaQuery = matchMedia('(min-width: 50em)');
++					const desktopMediaQuery = matchMedia('(min-width: 62rem)');
+ 
+ 					// Remove the popover attribute on desktop viewports. It's only needed for the mobile menu.
+ 					const resetPopoverAttribute = () => {
+diff --git a/dist/components/SidebarPersister.astro b/dist/components/SidebarPersister.astro
+index ee1c838a4a18debe63dd9ff5182957ea2195506f..de060078b9b49f1da043eb95149b3b82a83f853a 100644
+--- a/dist/components/SidebarPersister.astro
++++ b/dist/components/SidebarPersister.astro
+@@ -35,7 +35,7 @@ declare global {
+ 	<script is:inline aria-hidden="true">
+ 		(() => {
+ 			try {
+-				if (!matchMedia('(min-width: 50em)').matches) return;
++				if (!matchMedia('(min-width: 62rem)').matches) return;
+ 				/** @type {HTMLElement | null} */
+ 				const target = document.querySelector('sl-sidebar-state-persist');
+ 				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
