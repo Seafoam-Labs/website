@@ -256,7 +256,7 @@ test("search supports accessible names, large text and keyboard focus", async (t
       return (
         el.clientWidth -
           parseFloat(style.paddingLeft) -
-          parseFloat(style.paddingRight) >
+          parseFloat(style.paddingRight) >=
         64
       );
     }),

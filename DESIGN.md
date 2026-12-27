@@ -6,8 +6,8 @@ and commands are documented in [README.md](README.md).
 ## Appearance preferences
 
 The **Appearance** footer menu and the compact Docs drawer's **Theme** view offer
-**Use device theme**
-(`auto`), **Dark theme**, and **Light theme**. Device theme follows system changes
+**Device (Default)**
+(`auto`), **Dark**, and **Light**. Device theme follows system changes
 while the page is open, with light as the fallback.
 Without JavaScript, the site uses Classic and the device theme.
 

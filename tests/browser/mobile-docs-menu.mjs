@@ -347,12 +347,12 @@ void test("keyboard users can change both Theme groups and return to the menu", 
   const palette = theme.getByRole("group", { name: "Color palette" });
   await page.keyboard.press("Tab");
   await expect(
-    scheme.getByRole("radio", { name: "Use device theme" }),
+    scheme.getByRole("radio", { name: "Device (Default)" }),
   ).toBeFocused();
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(root).toHaveAttribute("data-theme", "dark");
   await page.keyboard.press("ArrowDown");
-  await expect(scheme.getByRole("radio", { name: "Dark theme" })).toBeChecked();
+  await expect(scheme.getByRole("radio", { name: "Dark" })).toBeChecked();
   await page.keyboard.press("ArrowDown");
   await expect(root).toHaveAttribute("data-theme", "light");
   await page.keyboard.press("Tab");
@@ -375,25 +375,23 @@ void test("keyboard users can change both Theme groups and return to the menu", 
   await expect(openTheme).toBeVisible();
   await expect(theme).toBeHidden();
   await openTheme.click();
-  await scheme.getByRole("radio", { name: "Light theme" }).focus();
+  await scheme.getByRole("radio", { name: "Light" }).focus();
   await page.setViewportSize({ width: 992, height: 844 });
   await expect(drawer).toBeHidden();
   const desktop = page.locator(".docs-footer site-preferences");
   await desktop.locator("summary").click();
-  await expect(
-    desktop.getByRole("radio", { name: "Light theme" }),
-  ).toBeChecked();
+  await expect(desktop.getByRole("radio", { name: "Light" })).toBeChecked();
   await expect(desktop.getByRole("radio", { name: "Sea Glass" })).toBeChecked();
-  await desktop.getByRole("radio", { name: "Dark theme" }).check();
+  await desktop.getByRole("radio", { name: "Dark" }).check();
   await page.setViewportSize({ width: 991, height: 844 });
   await expect(desktop).toBeHidden();
   await trigger.press("Enter");
   await openTheme.click();
-  await expect(scheme.getByRole("radio", { name: "Dark theme" })).toBeChecked();
+  await expect(scheme.getByRole("radio", { name: "Dark" })).toBeChecked();
   await page.reload();
   await trigger.click();
   await openTheme.click();
-  await expect(scheme.getByRole("radio", { name: "Dark theme" })).toBeChecked();
+  await expect(scheme.getByRole("radio", { name: "Dark" })).toBeChecked();
   await expect(palette.getByRole("radio", { name: "Sea Glass" })).toBeChecked();
 });
 

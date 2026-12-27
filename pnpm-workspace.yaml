@@ -2,4 +2,4 @@ allowBuilds:
   esbuild: true
   sharp: true
 patchedDependencies:
-  "@astrojs/starlight@0.43.1": patches/@astrojs__starlight@0.43.1.patch
+  "@astrojs/starlight@0.43.4": patches/@astrojs__starlight@0.43.4.patch

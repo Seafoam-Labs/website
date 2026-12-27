@@ -17,7 +17,7 @@ const links = [
   ["Seafoam Labs Docs", "/welcome/"],
   ["GitHub", "https://github.com/Seafoam-Labs"],
   ["Patreon", "https://www.patreon.com/cw/SeafoamLabs/membership"],
-  ["Fluxer", "https://fluxer.gg/vOjrMXcE"],
+  ["Fluxer", "https://fluxer.gg/seafoam-labs"],
   ["Devario", "/devario/overview/"],
   ["Shelly ALPM", "/shelly-alpm/overview/"],
   ["Starfish", "/starfish/overview/"],
@@ -159,12 +159,12 @@ test("reference layouts, typography, both rules, centered glyphs and hit targets
     const text = await brand.evaluate((el) => {
       const range = document.createRange();
       const name = el.querySelector("[translate]");
-      range.selectNodeContents(name.firstChild);
-      const site = range.getBoundingClientRect();
-      range.selectNodeContents(name.querySelector("span"));
-      const docs = range.getBoundingClientRect();
+      range.selectNodeContents(name);
+      const lines = [...range.getClientRects()];
+      const site = lines[0];
+      const docs = lines.at(-1);
       return {
-        right: Math.max(site.right, docs.right),
+        right: Math.max(...lines.map((line) => line.right)),
         siteY: site.top,
         docsY: docs.top,
       };
@@ -223,10 +223,10 @@ test("reference layouts, typography, both rules, centered glyphs and hit targets
     );
   }
   await expect(brand).toHaveCSS("font-family", /Space Grotesk/);
-  await expect(brand).toHaveCSS("font-weight", "600");
+  await expect(brand).toHaveCSS("font-weight", "400");
   for (const heading of await nav.getByRole("heading", { level: 2 }).all()) {
     await expect(heading).toHaveCSS("font-family", /Space Grotesk/);
-    await expect(heading).toHaveCSS("font-weight", "600");
+    await expect(heading).toHaveCSS("font-weight", "400");
   }
   await expect(nav.getByRole("link", { name: "Blog" })).toHaveCSS(
     "font-family",
@@ -238,9 +238,11 @@ test("reference layouts, typography, both rules, centered glyphs and hit targets
   );
   assert.ok(
     await page.evaluate(() =>
-      ['600 18px "Space Grotesk"', '400 16px "DM Sans"'].every((font) =>
-        document.fonts.check(font),
-      ),
+      [
+        '400 24px "Space Grotesk"',
+        '400 18px "Space Grotesk"',
+        '400 16px "DM Sans"',
+      ].every((font) => document.fonts.check(font)),
     ),
   );
 });
@@ -275,7 +277,7 @@ test("the viewport and the article width select their own boundaries", async (t)
   );
   await page.reload();
   await trigger.click();
-  const dark = panel.getByRole("radio", { name: "Dark theme" });
+  const dark = panel.getByRole("radio", { name: "Dark" });
   await dark.check();
   await dark.focus();
   for (const width of [991, 992, 993, 1440, 991]) {
@@ -358,11 +360,11 @@ if (engine === firefox) {
     await trigger.press("Enter");
     await page.keyboard.press("Tab");
     await page.keyboard.press("ArrowDown");
-    const dark = panel.getByRole("radio", { name: "Dark theme" });
+    const dark = panel.getByRole("radio", { name: "Dark" });
     await expect(dark).toBeFocused();
     await dark.click();
     await expect(dark.locator("..")).toHaveCSS("outline-width", "2px");
-    const light = panel.getByRole("radio", { name: "Light theme" });
+    const light = panel.getByRole("radio", { name: "Light" });
     await light.tap();
     await expect(light).toBeChecked();
     assert.ok(await light.evaluate((el) => el.matches(":focus-visible")));
@@ -501,10 +503,10 @@ test("keyboard order, both radio groups, Escape and leaving the disclosure", asy
   await trigger.press("Space");
   await expect(panel).toBeVisible();
   await page.keyboard.press(tab);
-  const device = panel.getByRole("radio", { name: "Use device theme" });
+  const device = panel.getByRole("radio", { name: "Device (Default)" });
   await expect(device).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  const dark = panel.getByRole("radio", { name: "Dark theme" });
+  const dark = panel.getByRole("radio", { name: "Dark" });
   await expect(dark).toBeChecked();
   await expect(dark).toBeFocused();
   await page.keyboard.press("Escape");
@@ -571,8 +573,8 @@ test("theme radio rows follow pointer and keyboard focus in the drawer and foote
       } else {
         await trigger[action]();
       }
-      const light = options.getByRole("radio", { name: "Light theme" });
-      const dark = options.getByRole("radio", { name: "Dark theme" });
+      const light = options.getByRole("radio", { name: "Light" });
+      const dark = options.getByRole("radio", { name: "Dark" });
       const classic = options.getByRole("radio", { name: "Classic (Default)" });
       const seaGlass = options.getByRole("radio", { name: "Sea Glass" });
 
@@ -620,7 +622,7 @@ test("theme radio rows follow pointer and keyboard focus in the drawer and foote
       await page.keyboard.press("Shift+Tab");
       await expect(dark).toBeFocused();
       await expect(dark.locator("..")).toHaveCSS("outline-width", "2px");
-      await options.getByText("Dark theme", { exact: true })[action]();
+      await options.getByText("Dark", { exact: true })[action]();
       await expect(dark).toBeChecked();
       await expect(dark.locator("..")).toHaveCSS("outline-style", "none");
       await classic[action]();
@@ -659,11 +661,9 @@ test("pointer and touch hit areas preserve native link and disclosure behavior",
         .getByRole("button", { name: "Theme", exact: true })
         .tap({ position: { x: 5, y: 22 } });
       const theme = menu.getByRole("region", { name: "Theme" });
-      await theme.getByText("Dark theme", { exact: true }).tap();
+      await theme.getByText("Dark", { exact: true }).tap();
       await page.setViewportSize({ width: 844, height: 390 });
-      await expect(
-        theme.getByRole("radio", { name: "Dark theme" }),
-      ).toBeChecked();
+      await expect(theme.getByRole("radio", { name: "Dark" })).toBeChecked();
       await theme.getByRole("button", { name: "Back to site menu" }).tap();
       await menu.getByRole("button", { name: "Close menu" }).tap();
     } else {
@@ -672,10 +672,8 @@ test("pointer and touch hit areas preserve native link and disclosure behavior",
       await trigger.locator("svg").click();
       await expect(panel).toBeHidden();
       await trigger.locator("svg").click();
-      await panel.getByText("Dark theme", { exact: true }).click();
-      await expect(
-        panel.getByRole("radio", { name: "Dark theme" }),
-      ).toBeChecked();
+      await panel.getByText("Dark", { exact: true }).click();
+      await expect(panel.getByRole("radio", { name: "Dark" })).toBeChecked();
       await expect(panel).toBeVisible();
     }
     const about = nav.getByRole("link", { name: "About" });
@@ -789,7 +787,7 @@ test("palette roles and contrast in resting, hover, focused, pressed and expande
     );
   }
   for (const palette of ["Classic (Default)", "Sea Glass"])
-    for (const theme of ["Light theme", "Dark theme"]) {
+    for (const theme of ["Light", "Dark"]) {
       await trigger.press("Enter");
       await panel.getByRole("radio", { name: palette }).check();
       await panel.getByRole("radio", { name: theme }).check();
@@ -805,7 +803,7 @@ test("palette roles and contrast in resting, hover, focused, pressed and expande
           return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
         }
       });
-      const ink = await checkColors(link, { color: "--sf-text" });
+      const ink = await checkColors(link, { color: "--sf-text-muted" });
       const muted = await checkColors(utilities.getByRole("paragraph"), {
         color: "--sf-text-muted",
       });
@@ -818,13 +816,13 @@ test("palette roles and contrast in resting, hover, focused, pressed and expande
       });
       await checkColors(
         nav.getByRole("link", { name: "GitHub" }).locator("svg"),
-        { color: "--sf-text" },
+        { color: "--sf-text-muted" },
       );
       await checkColors(utilities, { borderTopColor: "--sf-boundary" });
       await checkColors(nav.locator(".."), { borderTopColor: "--sf-boundary" });
       await link.hover();
-      const hover = await checkColors(link, { color: "--sf-nav-link-hover" });
-      await expect(link).toHaveCSS("text-decoration-line", "underline");
+      const hover = await checkColors(link, { color: "--sf-text" });
+      await expect(link).toHaveCSS("text-decoration-line", "none");
       await trigger.hover();
       const active = await checkColors(trigger, {
         color: "--sf-on-action",
@@ -872,11 +870,11 @@ test("system appearance updates live and explicit choices survive reload and nav
   const root = page.locator("html");
   await trigger.press("Enter");
   await expect(
-    panel.getByRole("radio", { name: "Use device theme" }),
+    panel.getByRole("radio", { name: "Device (Default)" }),
   ).toBeChecked();
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(root).toHaveAttribute("data-theme", "dark");
-  await panel.getByRole("radio", { name: "Light theme" }).check();
+  await panel.getByRole("radio", { name: "Light" }).check();
   await panel.getByRole("radio", { name: "Sea Glass" }).check();
   await page.emulateMedia({ colorScheme: "light" });
   await page.emulateMedia({ colorScheme: "dark" });
@@ -886,7 +884,7 @@ test("system appearance updates live and explicit choices survive reload and nav
   await expect(page).toHaveURL(new URL("/pori/overview/", baseURL).href);
   await expect(trigger).toBeVisible();
   await trigger.press("Enter");
-  await expect(panel.getByRole("radio", { name: "Light theme" })).toBeChecked();
+  await expect(panel.getByRole("radio", { name: "Light" })).toBeChecked();
   await expect(panel.getByRole("radio", { name: "Sea Glass" })).toBeChecked();
   await expect(root).toHaveAttribute("data-appearance", "light");
   await expect(root).toHaveAttribute("data-palette", "sea-glass");
@@ -1014,7 +1012,7 @@ test("the shared footer panel retains keyboard access, placement and scrolling o
       12,
     );
     await page.keyboard.press("Tab");
-    const checked = panel.getByRole("radio", { name: "Use device theme" });
+    const checked = panel.getByRole("radio", { name: "Device (Default)" });
     await expect(checked).toBeFocused();
     for (const label of await panel.locator("label").all()) {
       const target = await rect(label);
