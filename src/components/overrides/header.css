@@ -189,6 +189,11 @@
     pointer-events: none;
   }
 
+  /* Keep the returning capsule opaque over the page content and matching the top bar. */
+  :global(:root[data-scroll-header]) .site-header {
+    background: var(--sf-surface);
+  }
+
   :global(
       :root[data-scroll-header]
         .header[data-scrolled]:not([data-header-attached])
